@@ -1,4 +1,4 @@
-import { Zap } from "@operonstudio/icons";
+import { FlaskConical } from "@operonstudio/icons";
 import { Box, Button, Input } from "@operonstudio/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -45,9 +45,9 @@ export const Simulator = ({ projectId, collectionId }: SimulatorProps) => {
           size="sm"
           onClick={run}
           disabled={simulate.isPending}
-          style={{ gap: 6 }}
+          startIcon={<FlaskConical size={14} />}
         >
-          <Zap size={14} /> {simulate.isPending ? "Running…" : "Run"}
+          {simulate.isPending ? "Running…" : "Run"}
         </Button>
       </Box>
 

@@ -204,9 +204,10 @@ export const DefineDecisionModal = ({
                   }}
                 />
               )}
-              <button
-                type="button"
-                {...classes.stepStyle}
+              <Button
+                variant="ghost"
+                size="sm"
+                className={classes.stepStyle.className}
                 onClick={() => setActiveStep(step.number)}
                 aria-current={activeStep === step.number ? "step" : undefined}
               >
@@ -237,7 +238,7 @@ export const DefineDecisionModal = ({
                 >
                   {step.label}
                 </Box>
-              </button>
+              </Button>
             </Fragment>
           ))}
         </Box>

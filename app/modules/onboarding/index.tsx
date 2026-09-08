@@ -1,4 +1,4 @@
-import { Box, Button, Input } from "@operonstudio/ui";
+import { Box, Button, Chip, Input } from "@operonstudio/ui";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useOnboarding } from "./hooks";
@@ -119,14 +119,14 @@ function WorkspaceStep({
           />
           <Box {...classes.suggestionsRowStyle}>
             {WORKSPACE_SUGGESTIONS.map((s) => (
-              <button
-                type="button"
+              <Chip
                 key={s}
+                size="sm"
+                variant="outline"
+                color="secondary"
+                label={s}
                 onClick={() => setName(s)}
-                {...classes.suggestionChipStyle}
-              >
-                {s}
-              </button>
+              />
             ))}
           </Box>
           <Box {...classes.helpStyle}>
@@ -198,14 +198,14 @@ function EnvironmentStep({
           />
           <Box {...classes.suggestionsRowStyle}>
             {ENV_SUGGESTIONS.map((s) => (
-              <button
-                type="button"
+              <Chip
                 key={s}
+                size="sm"
+                variant="outline"
+                color="secondary"
+                label={s}
                 onClick={() => setName(s)}
-                {...classes.suggestionChipStyle}
-              >
-                {s}
-              </button>
+              />
             ))}
           </Box>
         </Box>

@@ -1,5 +1,9 @@
 import { css } from "@morph-css/kit";
 
+// A style layered on a design-system component nests under `&&`, which emits a
+// doubled class selector. Both are single atomic classes otherwise, so which
+// one won came down to the order the compiler happened to emit them in.
+
 // ── Content editor ──────────────────────────────────────────────────────────
 
 export const editorPaneStyle = css({
@@ -17,17 +21,17 @@ export const variantBarStyle = css({
   flexWrap: "wrap",
 });
 
+/**
+ * Layered on the Chip recipe rather than replacing it: a variant key is an
+ * identifier, so it wants the mono face, and a rectangle reads as a tab where
+ * the Chip's pill reads as a tag.
+ */
 export const variantTabStyle = css({
-  display: "inline-flex",
-  alignItems: "center",
-  gap: "6px",
-  padding: "5px 12px",
-  borderRadius: "var(--operon-radius-full)",
-  backgroundColor: "var(--operon-color-surface-sunken)",
-  fontSize: "13px",
-  fontFamily: "var(--operon-typography-mono)",
-  cursor: "pointer",
-  whiteSpace: "nowrap",
+  "&&": {
+    borderRadius: "var(--operon-radius-sm)",
+    fontFamily: "var(--operon-typography-mono)",
+    fontSize: "13px",
+  },
 });
 
 export const variantHintStyle = css({
@@ -150,21 +154,19 @@ export const historyCountStyle = css({
   fontVariantNumeric: "tabular-nums",
 });
 
+/** Surface, border and hover come from Card. Only the rail's own metrics live here. */
 export const versionCardStyle = css({
+  "&&": {
+    borderRadius: "var(--operon-radius-md)",
+    flexShrink: 0,
+  },
+});
+
+export const versionCardBodyStyle = css({
   display: "flex",
   flexDirection: "column",
   alignItems: "flex-start",
   gap: "5px",
-  width: "100%",
-  padding: "10px 12px",
-  borderRadius: "var(--operon-radius-lg)",
-  backgroundColor: "var(--operon-color-surface)",
-  textAlign: "left",
-  cursor: "pointer",
-  font: "inherit",
-  color: "inherit",
-  transition:
-    "border-color var(--operon-motion-fast) var(--operon-motion-easing), background-color var(--operon-motion-fast) var(--operon-motion-easing)",
 });
 
 export const versionCardTopStyle = css({
@@ -194,17 +196,19 @@ export const versionCardWhoStyle = css({
 
 export const currentMarkerStyle = css({
   marginLeft: "5px",
-  color: "var(--operon-color-primary)",
+  color: "var(--operon-color-text-strong)",
   fontWeight: 600,
 });
 
+/** Layered on Badge: the rail wants these smaller and set in caps. */
 export const kindBadgeStyle = css({
-  fontSize: "10px",
-  fontWeight: 600,
-  textTransform: "uppercase",
-  letterSpacing: "0.06em",
-  padding: "2px 7px",
-  borderRadius: "var(--operon-radius-sm)",
+  "&&": {
+    fontSize: "10px",
+    letterSpacing: "0.06em",
+    textTransform: "uppercase",
+    padding: "1px 7px",
+    borderRadius: "var(--operon-radius-xs)",
+  },
 });
 
 // ── Promote ─────────────────────────────────────────────────────────────────

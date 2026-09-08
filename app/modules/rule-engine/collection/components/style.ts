@@ -36,17 +36,15 @@ export const stepperStyle = css({
   },
 });
 
+/** Layered on Button's ghost variant: a step is a target, not a chrome button. */
 export const stepStyle = css({
-  display: "flex",
-  alignItems: "center",
-  gap: "8px",
-  cursor: "pointer",
-  background: "none",
-  border: "none",
-  padding: 0,
-  font: "inherit",
-  color: "inherit",
-  minWidth: 0,
+  "&&": {
+    gap: "8px",
+    height: "auto",
+    padding: "4px 6px",
+    minWidth: 0,
+    fontWeight: 500,
+  },
 });
 
 export const stepMarkerStyle = css({

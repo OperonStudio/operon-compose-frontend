@@ -1,5 +1,5 @@
-import { FileEdit, Plus, X } from "@operonstudio/icons";
-import { Box, Button, toast } from "@operonstudio/ui";
+import { Copy, FileEdit, Plus, Trash2 } from "@operonstudio/icons";
+import { Badge, Box, Button, Card, toast } from "@operonstudio/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { getPageContentOptions } from "#/common/api/content-api";
@@ -21,7 +21,7 @@ import type { Environment } from "./types";
 export const EnvironmentsPage = () => {
   // Subscribes to the active workspace and environment. The queries below
   // are keyed by them, so this component has to re-render when they resolve.
-  useActiveScope();
+  const { environmentId } = useActiveScope();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEnvironment, setSelectedEnvironment] =
     useState<Environment | null>(null);
@@ -103,54 +103,15 @@ export const EnvironmentsPage = () => {
     <Box {...classes.pageContainerStyle}>
       {isEmpty ? (
         /* ── Empty state ── */
-        <Box
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            minHeight: "60vh",
-            gap: "20px",
-            textAlign: "center",
-            padding: "40px",
-          }}
-        >
-          <Box
-            style={{
-              width: 72,
-              height: 72,
-              borderRadius: "50%",
-              background:
-                "var(--operon-color-primary-ghost, rgba(211, 58, 92, 0.08))",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <EmptyStateIcon
-              size={32}
-              color="var(--operon-color-primary, #d33a5c)"
-            />
+        <Box {...classes.emptyStateStyle}>
+          <Box {...classes.emptyIconStyle}>
+            <EmptyStateIcon size={28} />
           </Box>
           <Box>
-            <Box
-              style={{
-                fontSize: "22px",
-                fontWeight: 700,
-                color: "var(--operon-color-text)",
-                marginBottom: "8px",
-              }}
-            >
+            <Box {...classes.emptyTitleStyle}>
               {emptyState?.title ?? "No environments yet"}
             </Box>
-            <Box
-              style={{
-                fontSize: "14px",
-                color: "var(--operon-color-text-muted)",
-                maxWidth: "420px",
-                lineHeight: 1.6,
-              }}
-            >
+            <Box {...classes.emptyBodyStyle}>
               {/* Rendered as text: this copy comes from a Compose collection,
                   which any workspace editor can change, so it must not be able
                   to inject markup into the console. */}
@@ -163,52 +124,82 @@ export const EnvironmentsPage = () => {
               setSelectedEnvironment(null);
               setIsModalOpen(true);
             }}
-            style={{ display: "flex", alignItems: "center", gap: 8 }}
+            startIcon={<Plus size={16} />}
           >
-            <Plus size={16} />
             {emptyState?.actionLabel ?? "Create First Environment"}
           </Button>
         </Box>
       ) : (
         /* ── Environment grid ── */
-        <Box
-          display="grid"
-          style={{
-            gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
-            gap: "24px",
-          }}
-        >
+        <Box {...classes.gridStyle}>
           {environments.map((env) => (
-            <Box key={env.id} {...classes.environmentCardStyle}>
-              <Box>
-                <Box {...classes.environmentNameStyle}>{env.name}</Box>
-                <Box {...classes.environmentDescriptionStyle}>
-                  {env.description}
+            <Card key={env.id} padding="md" shadow="none" interactive>
+              <Box {...classes.environmentCardBodyStyle}>
+                <Box {...classes.environmentHeadStyle}>
+                  <Box {...classes.environmentNameStyle} title={env.name}>
+                    {env.name}
+                  </Box>
+                  {env.id === environmentId && (
+                    <Badge variant="outline" color="success">
+                      Active
+                    </Badge>
+                  )}
+                </Box>
+
+                {env.description ? (
+                  <Box {...classes.environmentDescriptionStyle}>
+                    {env.description}
+                  </Box>
+                ) : (
+                  <Box {...classes.environmentNoDescriptionStyle}>
+                    No description yet.
+                  </Box>
+                )}
+
+                {/* The id is what an API call and a support thread both need,
+                    and it is nowhere else on this screen. */}
+                <Box {...classes.environmentIdRowStyle}>
+                  <Box {...classes.environmentIdStyle} title={env.id}>
+                    {env.id}
+                  </Box>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    aria-label={`Copy the id of ${env.name}`}
+                    title="Copy environment id"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(env.id);
+                      toast.success("Environment id copied");
+                    }}
+                  >
+                    <Copy size={13} />
+                  </Button>
+                </Box>
+
+                <Box {...classes.environmentActionsStyle}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    startIcon={<FileEdit size={14} />}
+                    onClick={() => {
+                      setSelectedEnvironment(env);
+                      setIsModalOpen(true);
+                    }}
+                  >
+                    Edit
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    startIcon={<Trash2 size={14} />}
+                    onClick={() => setEnvToDelete(env.id)}
+                  >
+                    Delete
+                  </Button>
                 </Box>
               </Box>
-
-              <Box {...classes.environmentActionsStyle}>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setSelectedEnvironment(env);
-                    setIsModalOpen(true);
-                  }}
-                  aria-label="Edit environment"
-                >
-                  <FileEdit size={16} />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setEnvToDelete(env.id)}
-                  aria-label="Delete environment"
-                >
-                  <X size={16} color="var(--operon-color-error, #dc2626)" />
-                </Button>
-              </Box>
-            </Box>
+            </Card>
           ))}
         </Box>
       )}

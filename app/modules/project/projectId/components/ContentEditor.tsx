@@ -1,5 +1,13 @@
 import { Plus, Trash2 } from "@operonstudio/icons";
-import { Box, Button, Input, Modal, Textarea, toast } from "@operonstudio/ui";
+import {
+  Box,
+  Button,
+  Chip,
+  Input,
+  Modal,
+  Textarea,
+  toast,
+} from "@operonstudio/ui";
 import { useEffect, useState } from "react";
 import {
   DEFAULT_VARIANT,
@@ -105,26 +113,20 @@ export const ContentEditor = ({
         {drafts.map((variant) => {
           const isActive = variant.key === activeKey;
           return (
-            <button
+            <Chip
               key={variant.key}
-              type="button"
+              size="sm"
+              color="secondary"
+              variant={isActive ? "subtle" : "outline"}
+              selected={isActive}
               onClick={() => switchTo(variant.key)}
-              {...classes.variantTabStyle}
-              style={{
-                borderColor: isActive
-                  ? "var(--operon-color-primary)"
-                  : "var(--operon-color-border)",
-                color: isActive
-                  ? "var(--operon-color-primary)"
-                  : "var(--operon-color-text-muted)",
-                fontWeight: isActive ? 600 : 500,
-              }}
+              className={classes.variantTabStyle.className}
             >
               {variant.key}
               {variant.key === DEFAULT_VARIANT && (
                 <span {...classes.variantHintStyle}>fallback</span>
               )}
-            </button>
+            </Chip>
           );
         })}
 
@@ -143,7 +145,7 @@ export const ContentEditor = ({
             size="sm"
             onClick={() => removeVariant(activeKey)}
             aria-label={`Remove the ${activeKey} variant`}
-            style={{ color: "var(--operon-color-danger)" }}
+            iconOnly
           >
             <Trash2 size={14} />
           </Button>

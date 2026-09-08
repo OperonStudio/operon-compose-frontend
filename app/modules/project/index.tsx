@@ -1,6 +1,6 @@
-import { Box, Button } from "@operonstudio/ui";
+import { Box, Button, SegmentedControl } from "@operonstudio/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getPageContentOptions } from "#/common/api/content-api";
 import { activeScope, queryKeys } from "#/common/api/query-keys";
 import { useActiveScope } from "#/common/use-active-scope";
@@ -14,8 +14,18 @@ import {
 } from "./api";
 import { CreateProjectModal } from "./partials/create-project-modal";
 import { EditProjectModal } from "./partials/edit-project-modal";
-import { ProjectCard } from "./partials/project-card";
+import {
+  ProjectCard,
+  type ProjectLayout,
+} from "./partials/project-card";
 import * as classes from "./style";
+
+const LAYOUT_KEY = "operon.projects.layout";
+
+const LAYOUT_OPTIONS: { value: ProjectLayout; label: string }[] = [
+  { value: "row", label: "List" },
+  { value: "grid", label: "Cards" },
+];
 
 interface Project {
   id?: string;
@@ -44,6 +54,20 @@ export const ProjectPage = () => {
     id: string;
     name: string;
   } | null>(null);
+
+  // Read after mount rather than during render: the server has no
+  // localStorage, and seeding state from it directly makes the first client
+  // paint disagree with the markup React just hydrated.
+  const [layout, setLayout] = useState<ProjectLayout>("row");
+  useEffect(() => {
+    const saved = localStorage.getItem(LAYOUT_KEY);
+    if (saved === "row" || saved === "grid") setLayout(saved);
+  }, []);
+
+  const chooseLayout = (next: ProjectLayout) => {
+    setLayout(next);
+    localStorage.setItem(LAYOUT_KEY, next);
+  };
 
   const queryClient = useQueryClient();
   const { data: projects = [] } = useQuery(getProjectsOptions());
@@ -148,16 +172,35 @@ export const ProjectPage = () => {
             </Button>
           </Box>
         ) : (
-          projects.map((project) => (
-            <ProjectCard
-              key={project.id || project.name}
-              id={project.id || ""}
-              title={project.name}
-              description={project.description}
-              onEdit={handleEditClick}
-              onDelete={handleDeleteClick}
-            />
-          ))
+          <>
+            <Box {...classes.toolbarStyle}>
+              <Box {...classes.countStyle}>
+                {projects.length} project{projects.length === 1 ? "" : "s"}
+              </Box>
+              <SegmentedControl
+                label="Project layout"
+                options={LAYOUT_OPTIONS}
+                value={layout}
+                onChange={chooseLayout}
+              />
+            </Box>
+
+            <Box
+              {...(layout === "grid" ? classes.gridStyle : classes.rowsStyle)}
+            >
+              {projects.map((project) => (
+                <ProjectCard
+                  key={project.id || project.name}
+                  id={project.id || ""}
+                  title={project.name}
+                  description={project.description}
+                  layout={layout}
+                  onEdit={handleEditClick}
+                  onDelete={handleDeleteClick}
+                />
+              ))}
+            </Box>
+          </>
         )}
       </Box>
 

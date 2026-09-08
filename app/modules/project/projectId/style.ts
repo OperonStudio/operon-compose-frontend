@@ -136,14 +136,12 @@ export const toolbarTitleGroupStyle = css({
  * screen, so it sits beside the collection name rather than in the sidebar.
  */
 export const envBadgeStyle = css({
-  flexShrink: 0,
-  padding: "2px 8px",
-  borderRadius: "var(--operon-radius-full)",
-  backgroundColor: "var(--operon-color-surface-sunken)",
-  fontSize: "11px",
-  fontWeight: 600,
-  color: "var(--operon-color-text-muted)",
-  whiteSpace: "nowrap",
+  "&&": {
+    flexShrink: 0,
+    padding: "2px 8px",
+    fontSize: "11px",
+    whiteSpace: "nowrap",
+  },
 });
 
 /** Collection name and its actions; wraps rather than crushing the buttons. */

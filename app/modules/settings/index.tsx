@@ -287,12 +287,9 @@ export const SettingsPage = () => {
                             variant="ghost"
                             size="sm"
                             onClick={() => revokeInviteMutation.mutate(inv.id)}
-                            style={{
-                              color: "var(--operon-color-danger)",
-                              gap: "6px",
-                            }}
+                            startIcon={<Trash2 size={14} />}
                           >
-                            <Trash2 size={14} /> Revoke
+                            Revoke
                           </Button>
                         </Box>
                       ))}

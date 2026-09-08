@@ -1,5 +1,5 @@
 import { Copy } from "@operonstudio/icons";
-import { Box, Button, Tabs, toast } from "@operonstudio/ui";
+import { Badge, Box, Button, Tabs, toast } from "@operonstudio/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import { useState } from "react";
@@ -179,9 +179,13 @@ export const ProjectIdPage = () => {
                 <Box {...classes.titleStyle}>{selected.name}</Box>
                 {/* Which environment you are editing is the single most
                     important thing to be sure of on this screen. */}
-                <Box {...classes.envBadgeStyle}>
+                <Badge
+                  variant="solid"
+                  color="neutral"
+                  className={classes.envBadgeStyle.className}
+                >
                   {activeEnvironment?.name ?? "no environment"}
-                </Box>
+                </Badge>
               </Box>
               <Button
                 variant="outline"

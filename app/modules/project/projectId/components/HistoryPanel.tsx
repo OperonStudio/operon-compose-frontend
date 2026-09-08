@@ -1,5 +1,5 @@
 import { RefreshCw } from "@operonstudio/icons";
-import { Box, Button } from "@operonstudio/ui";
+import { Badge, Box, Button, Card } from "@operonstudio/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import {
@@ -126,41 +126,42 @@ export const HistoryPanel = ({
         {versions.map((entry) => {
           const isActive = entry.version === active;
           return (
-            <button
+            <Card
               key={entry.id}
-              type="button"
+              padding="sm"
+              shadow="none"
+              selected={isActive}
               onClick={() => setSelected(entry.version)}
-              {...classes.versionCardStyle}
-              style={{
-                borderColor: isActive
-                  ? "var(--operon-color-primary)"
-                  : "var(--operon-color-border)",
-                backgroundColor: isActive
-                  ? "var(--operon-color-primary-ghost)"
-                  : "var(--operon-color-surface)",
-              }}
+              aria-pressed={isActive}
+              className={classes.versionCardStyle.className}
             >
-              <Box {...classes.versionCardTopStyle}>
-                <span {...classes.versionCardNumberStyle}>
-                  v{entry.version}
-                </span>
-                <span {...classes.versionCardTimeStyle}>
-                  {new Date(entry.createdAt).toLocaleString()}
-                </span>
-              </Box>
+              <Box {...classes.versionCardBodyStyle}>
+                <Box {...classes.versionCardTopStyle}>
+                  <span {...classes.versionCardNumberStyle}>
+                    v{entry.version}
+                  </span>
+                  <span {...classes.versionCardTimeStyle}>
+                    {new Date(entry.createdAt).toLocaleString()}
+                  </span>
+                </Box>
 
-              <Box {...classes.versionCardWhoStyle}>
-                {relativeTime(entry.createdAt)} by{" "}
-                {entry.createdByName || entry.createdBy || "unknown"}
-                {entry.version === current?.version && (
-                  <span {...classes.currentMarkerStyle}>(current)</span>
-                )}
-              </Box>
+                <Box {...classes.versionCardWhoStyle}>
+                  {relativeTime(entry.createdAt)} by{" "}
+                  {entry.createdByName || entry.createdBy || "unknown"}
+                  {entry.version === current?.version && (
+                    <span {...classes.currentMarkerStyle}>(current)</span>
+                  )}
+                </Box>
 
-              <Box {...classes.kindBadgeStyle} style={badgeColours(entry.kind)}>
-                {KIND_LABEL[entry.kind] ?? entry.kind}
+                <Badge
+                  variant="outline"
+                  color={badgeColour(entry.kind)}
+                  className={classes.kindBadgeStyle.className}
+                >
+                  {KIND_LABEL[entry.kind] ?? entry.kind}
+                </Badge>
               </Box>
-            </button>
+            </Card>
           );
         })}
       </Box>
@@ -200,22 +201,18 @@ function relativeTime(iso: string): string {
   return `${days} day${days === 1 ? "" : "s"} ago`;
 }
 
-function badgeColours(kind: VersionKind) {
+/**
+ * Only the two kinds that change what a reader should do carry a colour.
+ * Created and modified are the ordinary case, and colouring those as well left
+ * the rail with nothing quiet enough to make the exceptions stand out.
+ */
+function badgeColour(kind: VersionKind) {
   switch (kind) {
     case "promoted":
-      return {
-        color: "var(--operon-color-success)",
-        backgroundColor: "var(--operon-color-success-ghost)",
-      };
+      return "success" as const;
     case "restored":
-      return {
-        color: "var(--operon-color-warning)",
-        backgroundColor: "var(--operon-color-warning-ghost)",
-      };
+      return "warning" as const;
     default:
-      return {
-        color: "var(--operon-color-primary)",
-        backgroundColor: "var(--operon-color-primary-ghost)",
-      };
+      return "neutral" as const;
   }
 }

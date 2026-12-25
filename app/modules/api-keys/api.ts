@@ -61,3 +61,19 @@ export const regenerateApiKeyOptions = mutationOptions({
     );
   },
 });
+
+export const revokeApiKeyOptions = mutationOptions({
+  mutationFn: async ({
+    projectId,
+    keyId,
+  }: {
+    projectId: string;
+    keyId: string;
+  }) => {
+    const { workspaceId, hasWorkspace } = activeScope();
+    if (!hasWorkspace) throw new Error("No active workspace");
+    return await operonApiClient.delete(
+      `${Endpoints.composeEndpoints.API_KEYS(workspaceId, projectId)}/${keyId}`,
+    );
+  },
+});

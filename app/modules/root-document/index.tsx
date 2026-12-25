@@ -1,16 +1,17 @@
 import { AuthProvider, RequireAuth, useAuth } from "@operonstudio/auth";
-import { ThemeProvider, Toaster, themeBootScript } from "@operonstudio/ui";
+import {
+  ErrorState,
+  LoadingScreen,
+  Toaster,
+  TopProgressBar,
+} from "@operonstudio/ui";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import { HeadContent, Scripts } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { useEffect, useState } from "react";
-import { TopProgressBar } from "#/components/top-progress-bar";
+import { HOMEPAGE_URL } from "#/common/consoles";
 import { OnboardingGate } from "#/modules/onboarding";
 import TanStackQueryDevtools from "@/integrations/tanstack-query/devtools";
-import { Dashboard } from "./dashboard/index";
-
-const HOMEPAGE_URL =
-  import.meta.env.VITE_HOMEPAGE_URL ?? "http://localhost:4001";
 
 /**
  * The Operon Analytics SDK, tracking this console with our own product.
@@ -115,45 +116,32 @@ const AnalyticsSdk = () => {
   return null;
 };
 
-export const RootDocument = ({ children }: { children: React.ReactNode }) => {
-  return (
-    <html lang="en">
-      <head>
-        <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <script
-          // eslint-disable-next-line react/no-danger
-          dangerouslySetInnerHTML={{ __html: themeBootScript }}
-        />
-        <HeadContent />
-      </head>
-      <body>
-        <ThemeProvider>
-          <AuthProvider>
-            <RequireAuth homepageUrl={HOMEPAGE_URL}>
-              <AnalyticsSdk />
-              <TopProgressBar />
-              <Toaster />
-              <OnboardingGate>
-                <Dashboard>{children}</Dashboard>
-              </OnboardingGate>
-            </RequireAuth>
-          </AuthProvider>
-          <TanStackDevtools
-            config={{
-              position: "bottom-right",
-            }}
-            plugins={[
-              {
-                name: "Tanstack Router",
-                render: <TanStackRouterDevtoolsPanel />,
-              },
-              TanStackQueryDevtools,
-            ]}
-          />
-          <Scripts />
-        </ThemeProvider>
-      </body>
-    </html>
-  );
-};
+export const RootDocument = ({ children }: { children: React.ReactNode }) => (
+  <html lang="en">
+    <head>
+      <HeadContent />
+    </head>
+    <body>
+      <AuthProvider>
+        <RequireAuth
+          homepageUrl={HOMEPAGE_URL}
+          fallback={<LoadingScreen label="Opening Compose" />}
+          renderError={(retry) => <ErrorState onRetry={retry} />}
+        >
+          <AnalyticsSdk />
+          <TopProgressBar />
+          <Toaster />
+          <OnboardingGate>{children}</OnboardingGate>
+        </RequireAuth>
+      </AuthProvider>
+      <TanStackDevtools
+        config={{ position: "bottom-right" }}
+        plugins={[
+          { name: "Tanstack Router", render: <TanStackRouterDevtoolsPanel /> },
+          TanStackQueryDevtools,
+        ]}
+      />
+      <Scripts />
+    </body>
+  </html>
+);

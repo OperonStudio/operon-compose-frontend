@@ -1,106 +1,42 @@
 import { css } from "@morph-css/kit";
 
-export const backdropStyle = css({
-  position: "fixed",
-  inset: 0,
-  backgroundColor: "var(--operon-color-overlay)",
+export const screenStyle = css({
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  padding: "24px",
-  zIndex: "var(--operon-z-modal)",
+  minHeight: "100vh",
+  padding: "24px 16px",
+  backgroundColor: "var(--operon-color-surface-sunken)",
 });
 
-export const cardStyle = css({
-  width: "100%",
-  maxWidth: "440px",
-  backgroundColor: "var(--operon-color-surface)",
-  borderRadius: "var(--operon-radius-lg)",
-  boxShadow: "var(--operon-shadow-xl)",
-  padding: "24px",
+export const formStyle = css({
   display: "flex",
   flexDirection: "column",
   gap: "16px",
-});
-
-export const eyebrowStyle = css({
-  fontSize: "var(--operon-font-size-sm)",
-  fontWeight: "500",
-  color: "var(--operon-color-text-muted)",
+  width: "100%",
+  maxWidth: "440px",
+  padding: "32px",
+  borderRadius: "var(--operon-radius-xl)",
+  backgroundColor: "var(--operon-color-surface)",
+  boxShadow: "var(--operon-shadow-md)",
 });
 
 export const titleStyle = css({
-  fontSize: "var(--operon-font-size-xl)",
-  fontWeight: "700",
-  color: "var(--operon-color-text)",
-  letterSpacing: "-0.02em",
+  margin: "8px 0 0",
+  fontSize: "var(--operon-font-size-2xl)",
+  fontWeight: 600,
+  letterSpacing: "-0.03em",
+  lineHeight: 1.2,
 });
 
 export const bodyStyle = css({
-  fontSize: "13px",
+  margin: 0,
   color: "var(--operon-color-text-muted)",
-  lineHeight: "1.5",
+  lineHeight: 1.5,
 });
 
-export const fieldGroupStyle = css({
-  display: "flex",
-  flexDirection: "column",
-  gap: "6px",
-});
-
-export const labelStyle = css({
-  fontSize: "12px",
-  fontWeight: "500",
-  color: "var(--operon-color-text)",
-});
-
-export const helpStyle = css({
-  fontSize: "11px",
-  color: "var(--operon-color-text-subtle)",
-});
-
-export const actionsStyle = css({
-  display: "flex",
-  gap: "8px",
-  justifyContent: "flex-end",
-  marginTop: "4px",
-});
-
-export const suggestionsRowStyle = css({
+export const suggestionsStyle = css({
   display: "flex",
   flexWrap: "wrap",
-  gap: "6px",
-  marginTop: "4px",
-});
-
-export const suggestionChipStyle = css({
-  padding: "3px 8px",
-  fontSize: "11px",
-  fontWeight: "500",
-  borderRadius: "var(--operon-radius-full)",
-  backgroundColor: "var(--operon-color-surface-sunken)",
-  color: "var(--operon-color-text-muted)",
-  cursor: "pointer",
-  transition:
-    "background-color var(--operon-motion-fast) var(--operon-motion-easing), color var(--operon-motion-fast) var(--operon-motion-easing)",
-  "&:hover": {
-    backgroundColor: "var(--operon-color-primary-ghost)",
-    color: "var(--operon-color-primary)",
-    borderColor: "var(--operon-color-primary)",
-  },
-});
-
-export const centeredLoaderStyle = css({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  minHeight: "60vh",
-  color: "var(--operon-color-text-muted)",
-  fontSize: "13px",
-});
-
-export const errorPanelStyle = css({
-  ...cardStyle,
-  backgroundColor: "var(--operon-color-danger-ghost)",
-  color: "var(--operon-color-danger)",
+  gap: "8px",
 });

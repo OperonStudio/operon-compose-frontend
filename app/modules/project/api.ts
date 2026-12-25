@@ -16,6 +16,19 @@ export const getProjectsOptions = () => {
   });
 };
 
+/** One project by id, whichever products it is switched on for. */
+export const getProjectOptions = (id: string) => {
+  const { workspaceId, environmentId, hasEnvironment } = activeScope();
+  return queryOptions({
+    queryKey: [...queryKeys.projects(workspaceId, environmentId), id],
+    queryFn: async () =>
+      await operonApiClient.get<Project>(
+        Endpoints.composeEndpoints.PROJECTS(workspaceId, environmentId, id),
+      ),
+    enabled: hasEnvironment,
+  });
+};
+
 export const createProjectOptions = mutationOptions({
   mutationFn: async (project: Project) => {
     const { workspaceId, environmentId, hasEnvironment } = activeScope();

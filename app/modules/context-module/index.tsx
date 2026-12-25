@@ -1,21 +1,26 @@
-import { ChevronDown, FileEdit, X } from "@operonstudio/icons";
-
-/** One entry in the CMS-driven "variable type" dropdown. */
-interface TypeOption {
-  value: string;
-  label: string;
-}
-
-import { Box, Button, Chip, Dropdown, Input, Modal } from "@operonstudio/ui";
+import {
+  Button,
+  ConfirmModal,
+  DataTable,
+  EmptyState,
+  ErrorState,
+  Field,
+  Input,
+  LoadingRows,
+  Modal,
+  PageBody,
+  Select,
+  toast,
+} from "@operonstudio/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { getPageContentOptions } from "#/common/api/content-api";
 import type { ModalConfig } from "#/common/api/interfaces";
-import { activeScope, queryKeys } from "#/common/api/query-keys";
+import { queryKeys } from "#/common/api/query-keys";
+import { resolveIcon } from "#/common/icon-map";
 import { useActiveScope } from "#/common/use-active-scope";
-import { ConfirmModal } from "#/components/confirm-modal";
-import { Field } from "#/components/field";
-import { useHeaderActions } from "#/contexts/header-actions";
+import { Page } from "#/components/page";
+import { useCan } from "#/modules/workspace/hooks";
 import {
   type ContextVariable,
   createContextOptions,
@@ -23,241 +28,245 @@ import {
   getContextsOptions,
   updateContextOptions,
 } from "./api";
-import * as classes from "./style";
 
-const ContextModal = ({
-  isOpen,
-  onClose,
-  onSubmit,
-  initialData,
-  modals,
-  typeOptions,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-  onSubmit: (name: string, type: string) => void;
-  initialData?: ContextVariable | null;
-  modals?: Record<string, ModalConfig>;
-  typeOptions: TypeOption[];
-}) => {
-  const [name, setName] = useState("");
-  const [type, setType] = useState("string");
+interface TypeOption {
+  value: string;
+  label: string;
+}
 
-  useEffect(() => {
-    if (isOpen) {
-      if (initialData) {
-        setName(initialData.name);
-        setType(initialData.type);
-      } else {
-        setName("");
-        setType("string");
-      }
-    }
-  }, [isOpen, initialData]);
+const TYPES: TypeOption[] = [
+  { value: "string", label: "Text" },
+  { value: "number", label: "Number" },
+  { value: "boolean", label: "Yes or no" },
+  { value: "date", label: "Date" },
+];
 
-  const handleSubmit = () => {
-    if (!name.trim()) return;
-    onSubmit(name, type);
-    setName("");
-    setType("string");
-    onClose();
+export const ContextPage = () => {
+  const { workspaceId } = useActiveScope();
+  const can = useCan();
+  const queryClient = useQueryClient();
+  const variables = useQuery(getContextsOptions());
+  const { data: copy } = useQuery(getPageContentOptions("context"));
+  const types =
+    (copy?.content.typeOptions as TypeOption[] | undefined) ?? TYPES;
+  const empty = copy?.content.emptyState;
+  const EmptyIcon = resolveIcon(empty?.icon);
+
+  const [editing, setEditing] = useState<ContextVariable | "new" | null>(null);
+  const [deleting, setDeleting] = useState<ContextVariable | null>(null);
+
+  const refresh = () =>
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.contexts(workspaceId),
+    });
+  const onSuccess = () => {
+    refresh();
+    setEditing(null);
   };
+  const onError = (err: Error) =>
+    toast.error(err.message || "The variable was not saved. Try again.");
 
-  const modalConfig = initialData ? modals?.edit : modals?.create;
+  const create = useMutation({ ...createContextOptions, onSuccess, onError });
+  const update = useMutation({ ...updateContextOptions, onSuccess, onError });
+  const remove = useMutation({
+    ...deleteContextOptions,
+    onSuccess: refresh,
+    onError: () => toast.error("The variable was not deleted. Try again."),
+  });
+
+  const rows = variables.data ?? [];
+  const add = can("editor") ? () => setEditing("new") : undefined;
+
+  return (
+    <Page
+      copy="context"
+      crumbs={[{ label: "Context" }]}
+      handlers={add && rows.length > 0 ? { create_context: add } : {}}
+    >
+      <PageBody intro={copy?.page.subtitle}>
+        {variables.isError ? (
+          <ErrorState
+            title="The variables did not load"
+            onRetry={() => variables.refetch()}
+          />
+        ) : variables.isPending ? (
+          <LoadingRows />
+        ) : rows.length === 0 ? (
+          <EmptyState
+            icon={<EmptyIcon size={24} />}
+            title={empty?.title ?? "No context variables yet"}
+            description={
+              empty?.description ??
+              "A context variable is something your site knows about a visitor, such as their country. Rules match on it."
+            }
+            action={
+              add && (
+                <Button onClick={add}>
+                  {empty?.actionLabel ?? "Add variable"}
+                </Button>
+              )
+            }
+          />
+        ) : (
+          <DataTable
+            label="Context variables"
+            rows={rows}
+            rowKey={(variable) => variable.id}
+            columns={[
+              {
+                key: "name",
+                header: "Name",
+                cell: (variable) => (
+                  <code style={{ fontSize: "inherit" }}>{variable.name}</code>
+                ),
+              },
+              {
+                key: "type",
+                header: "Type",
+                cell: (variable) =>
+                  types.find((type) => type.value === variable.type)?.label ??
+                  variable.type,
+              },
+              ...(can("editor")
+                ? [
+                    {
+                      key: "actions",
+                      header: "",
+                      align: "right" as const,
+                      cell: (variable: ContextVariable) => (
+                        <>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Edit ${variable.name}`}
+                            onClick={() => setEditing(variable)}
+                          >
+                            Edit
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Delete ${variable.name}`}
+                            onClick={() => setDeleting(variable)}
+                          >
+                            Delete
+                          </Button>
+                        </>
+                      ),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        )}
+      </PageBody>
+
+      {editing && (
+        <VariableForm
+          variable={editing === "new" ? null : editing}
+          copy={editing === "new" ? copy?.modals?.create : copy?.modals?.edit}
+          types={types}
+          isSaving={create.isPending || update.isPending}
+          onClose={() => setEditing(null)}
+          onSave={(data) =>
+            editing === "new"
+              ? create.mutate(data)
+              : update.mutate({ id: editing.id, ...data })
+          }
+        />
+      )}
+      <ConfirmModal
+        isOpen={deleting !== null}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => deleting && remove.mutate(deleting.id)}
+        title={copy?.modals?.delete?.title ?? `Delete ${deleting?.name}?`}
+        message={
+          copy?.modals?.delete?.message ??
+          "Rules that use it stop matching. This cannot be undone."
+        }
+        confirmText={copy?.modals?.delete?.confirmLabel ?? "Delete variable"}
+        isDestructive
+      />
+    </Page>
+  );
+};
+
+function VariableForm({
+  variable,
+  copy,
+  types,
+  isSaving,
+  onClose,
+  onSave,
+}: {
+  variable: ContextVariable | null;
+  copy?: ModalConfig;
+  types: TypeOption[];
+  isSaving: boolean;
+  onClose: () => void;
+  onSave: (data: { name: string; type: string }) => void;
+}) {
+  const [name, setName] = useState(variable?.name ?? "");
+  const [type, setType] = useState(variable?.type ?? "string");
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (name.trim()) onSave({ name: name.trim(), type });
+  };
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
-      title={
-        modalConfig?.title ??
-        (initialData ? "Edit Context Variable" : "Create Context Variable")
-      }
+      size="sm"
+      title={copy?.title ?? (variable ? "Edit variable" : "Add variable")}
       footer={
-        <Box display="flex" justify="flex-end" gap={12}>
+        <>
           <Button variant="outline" onClick={onClose}>
-            {modalConfig?.cancelLabel ?? "Cancel"}
+            {copy?.cancelLabel ?? "Cancel"}
           </Button>
-          <Button variant="primary" onClick={handleSubmit}>
-            {modalConfig?.submitLabel ?? (initialData ? "Save" : "Create")}
+          <Button
+            type="submit"
+            form="variable-form"
+            disabled={!name.trim()}
+            loading={isSaving}
+          >
+            {copy?.submitLabel ?? "Save"}
           </Button>
-        </Box>
+        </>
       }
     >
-      <Box display="flex" direction="column" gap={16}>
+      <form
+        id="variable-form"
+        onSubmit={submit}
+        style={{ display: "grid", gap: 16 }}
+      >
         <Field
-          label={modals?.create?.fields?.[0]?.label ?? "Name"}
-          htmlFor="context-variable-name"
+          label={copy?.fields?.[0]?.label ?? "Name"}
+          htmlFor="variable-name"
+          hint="Your site sends this name with its request."
+          required
         >
           <Input
-            id="context-variable-name"
-            placeholder={
-              modals?.create?.fields?.[0]?.placeholder ?? "e.g. x-page-name"
-            }
+            id="variable-name"
             value={name}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") handleSubmit();
-            }}
+            placeholder={copy?.fields?.[0]?.placeholder ?? "country"}
+            onChange={(event) => setName(event.target.value)}
             autoFocus
           />
         </Field>
         <Field
-          label={modals?.create?.fields?.[1]?.label ?? "Type"}
-          id="context-variable-type-label"
+          label={copy?.fields?.[1]?.label ?? "Type"}
+          htmlFor="variable-type"
         >
-          <Dropdown
-            containerStyle={{ width: "100%" }}
-            onSelect={(val) => setType(val)}
-            trigger={
-              <Button
-                variant="outline"
-                aria-labelledby="context-variable-type-label"
-                style={{ width: "100%", justifyContent: "space-between" }}
-              >
-                <Box display="flex" align="center">
-                  {typeOptions.find((o) => o.value === type)?.label ??
-                    type.charAt(0).toUpperCase() + type.slice(1)}
-                </Box>
-                <ChevronDown size={16} />
-              </Button>
-            }
-            items={typeOptions}
+          <Select
+            id="variable-type"
+            value={type}
+            onChange={(event) => setType(event.target.value)}
+            options={types}
           />
         </Field>
-      </Box>
+      </form>
     </Modal>
   );
-};
-
-export const ContextPage = () => {
-  // Subscribes to the active workspace and environment. The queries below
-  // are keyed by them, so this component has to re-render when they resolve.
-  useActiveScope();
-  const queryClient = useQueryClient();
-  const { data: variables = [] } = useQuery(getContextsOptions());
-  const { data: pageData } = useQuery(getPageContentOptions("context"));
-  const typeOptions = (pageData?.content?.typeOptions as
-    | TypeOption[]
-    | undefined) ?? [
-    { value: "string", label: "String" },
-    { value: "number", label: "Number" },
-    { value: "boolean", label: "Boolean" },
-    { value: "array", label: "Array" },
-  ];
-  const modals = pageData?.modals;
-
-  const [isPromptOpen, setIsPromptOpen] = useState(false);
-  const [editData, setEditData] = useState<ContextVariable | null>(null);
-  const [deleteId, setDeleteId] = useState<string | null>(null);
-
-  const createMutation = useMutation({
-    ...createContextOptions,
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.contexts(activeScope().workspaceId),
-      });
-    },
-  });
-
-  const updateMutation = useMutation({
-    ...updateContextOptions,
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.contexts(activeScope().workspaceId),
-      });
-    },
-  });
-
-  const deleteMutation = useMutation({
-    ...deleteContextOptions,
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.contexts(activeScope().workspaceId),
-      });
-      setDeleteId(null);
-    },
-  });
-
-  useHeaderActions({
-    create_context: () => {
-      setEditData(null);
-      setIsPromptOpen(true);
-    },
-  });
-
-  const handleSubmit = (name: string, type: string) => {
-    if (editData) {
-      updateMutation.mutate({ id: editData.id, name, type });
-    } else {
-      createMutation.mutate({ name, type });
-    }
-  };
-
-  return (
-    <Box {...classes.contextListContainerStyle}>
-      {variables.map((variable) => (
-        <Box key={variable.id} {...classes.contextItemStyle}>
-          <Box {...classes.contextNameStyle}>{variable.name}</Box>
-          <Box {...classes.contextRightSectionStyle}>
-            <Chip variant="subtle" color="primary">
-              <Box style={{ fontWeight: 600 }}>{variable.type}</Box>
-            </Chip>
-            <Box {...classes.actionContainerStyle}>
-              <Button
-                variant="ghost"
-                size="sm"
-                title="Edit"
-                style={{ padding: "8px", minWidth: 0 }}
-                onClick={(e) => {
-                  e.preventDefault();
-                  setEditData(variable);
-                  setIsPromptOpen(true);
-                }}
-              >
-                <FileEdit size={18} />
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                title="Delete"
-                style={{ padding: "8px", minWidth: 0 }}
-                onClick={(e) => {
-                  e.preventDefault();
-                  setDeleteId(variable.id);
-                }}
-              >
-                <X size={18} />
-              </Button>
-            </Box>
-          </Box>
-        </Box>
-      ))}
-
-      <ContextModal
-        isOpen={isPromptOpen}
-        onClose={() => {
-          setIsPromptOpen(false);
-          setEditData(null);
-        }}
-        onSubmit={handleSubmit}
-        initialData={editData}
-        modals={modals}
-        typeOptions={typeOptions}
-      />
-
-      <ConfirmModal
-        isOpen={!!deleteId}
-        onClose={() => setDeleteId(null)}
-        onConfirm={() => deleteId && deleteMutation.mutate(deleteId)}
-        title={modals?.delete?.title ?? "Delete Context Variable"}
-        message={
-          modals?.delete?.message ??
-          "Are you sure you want to delete this context variable? This action cannot be undone."
-        }
-        confirmText={modals?.delete?.confirmLabel ?? "Delete"}
-        isDestructive={modals?.delete?.isDestructive ?? true}
-      />
-    </Box>
-  );
-};
+}

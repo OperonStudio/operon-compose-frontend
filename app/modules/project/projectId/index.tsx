@@ -1,271 +1,262 @@
-import { Copy } from "@operonstudio/icons";
-import { Badge, Box, Button, Tabs, toast } from "@operonstudio/ui";
+import {
+  Badge,
+  Button,
+  CopyValue,
+  EmptyState,
+  ErrorState,
+  LoadingRows,
+  PageBody,
+  PromptModal,
+  Tabs,
+  toast,
+} from "@operonstudio/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useParams } from "@tanstack/react-router";
+import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { getActiveScope } from "#/common/active-scope";
 import { queryKeys } from "#/common/api/query-keys";
-import { useActiveScope } from "#/common/use-active-scope";
-import { PromptModal } from "#/components/prompt-modal";
-import { useHeaderActions } from "#/contexts/header-actions";
-import { useActiveEnvironment } from "#/modules/environments/hooks";
-import {
-  type Collection,
-  createCollectionOptions,
-  getCollectionOptions,
-  getCollectionsOptions,
-} from "./api";
+import { DELIVERY_BASE_URL } from "#/common/consoles";
+import { Page } from "#/components/page";
+import { RulesPanel } from "#/modules/rule-engine/collection";
+import { useActiveEnvironment, useCan } from "#/modules/workspace/hooks";
+import { useProject } from "../hooks";
+import { createCollectionOptions, getCollectionOptions } from "./api";
 import { ContentEditor } from "./components/ContentEditor";
 import { HistoryPanel } from "./components/HistoryPanel";
 import { PromotePanel } from "./components/PromotePanel";
+import { VisitorPreview } from "./components/VisitorPreview";
 import {
-  getDiffOptions,
   getVersionsOptions,
-  promoteOptions,
   rollbackOptions,
   saveVersionOptions,
-  type Variant,
 } from "./content-api";
 import * as classes from "./style";
 
-const DELIVERY_BASE_URL =
-  import.meta.env.VITE_OPERON_COMPOSE_BACKEND_URL ??
-  "https://operon-compose-backend.onrender.com";
-
 export const ProjectIdPage = () => {
-  // Subscribes to the active workspace and environment. The queries below
-  // are keyed by them, so this component has to re-render when they resolve.
-  useActiveScope();
   const { projectId } = useParams({ from: "/projects/$projectId/" });
+  const { collection: requested } = useSearch({
+    from: "/projects/$projectId/",
+  });
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const can = useCan();
   const { environments, activeEnvironment } = useActiveEnvironment();
+  const { name, collections, group } = useProject(projectId);
+  const [isAdding, setIsAdding] = useState(false);
 
-  const { data: collections = [] } = useQuery(getCollectionsOptions(projectId));
-
-  const [activeCollectionId, setActiveCollectionId] = useState<string | null>(
-    null,
-  );
-  const [isPromptOpen, setIsPromptOpen] = useState(false);
-  const [promoteTarget, setPromoteTarget] = useState<string | null>(null);
-
-  // Derive the selection from the fetched list rather than snapshotting it:
-  // `collections` is empty on first render, so a state initialiser would pin
-  // the selection to null and leave the editor blank until the user clicked.
-  const selected: Collection | null =
-    collections.find((c) => c.id === activeCollectionId) ??
-    collections[0] ??
-    null;
+  const selected =
+    collections.data?.find((c) => c.id === requested) ?? collections.data?.[0];
   const collectionId = selected?.id ?? "";
 
-  const { data: view } = useQuery(
-    getCollectionOptions(projectId, collectionId),
-  );
-  const { data: versions = [], isLoading: versionsLoading } = useQuery(
-    getVersionsOptions(projectId, collectionId),
-  );
-  const { data: diff, isLoading: diffLoading } = useQuery(
-    getDiffOptions(projectId, collectionId, promoteTarget),
-  );
+  const view = useQuery(getCollectionOptions(projectId, collectionId));
+  const versions = useQuery(getVersionsOptions(projectId, collectionId));
 
-  // Content, history and the diff all move together, so they are invalidated
-  // together after any write.
-  const refreshContent = () => {
+  // Content, history and the comparisons all move together after a write.
+  const refresh = () => {
     const { workspaceId, environmentId } = getActiveScope();
-    queryClient.invalidateQueries({
+    return queryClient.invalidateQueries({
       queryKey: queryKeys.collections(workspaceId, environmentId, projectId),
     });
   };
 
   const createCollection = useMutation({
     ...createCollectionOptions(projectId),
-    onSuccess: (created) => {
-      refreshContent();
-      if (created.id) setActiveCollectionId(created.id);
+    onSuccess: async (created) => {
+      await refresh();
+      navigate({
+        to: "/projects/$projectId",
+        params: { projectId },
+        search: { collection: created.id },
+      });
     },
     onError: (err: Error) =>
-      toast.error(err.message || "Could not create the collection"),
+      toast.error(err.message || "The collection was not created."),
   });
 
   const saveVersion = useMutation({
     ...saveVersionOptions(projectId, collectionId),
     onSuccess: (published) => {
-      refreshContent();
-      toast.success(`Published v${published.version}`);
+      refresh();
+      toast.success(`Version ${published.version} is live`);
     },
-    onError: (err: Error) => toast.error(err.message || "Could not publish"),
-  });
-
-  const promote = useMutation({
-    ...promoteOptions(projectId, collectionId),
-    onSuccess: (published) => {
-      refreshContent();
-      const name =
-        environments.find((e) => e.id === published.environmentId)?.name ??
-        "the target environment";
-      toast.success(`Promoted to ${name} as v${published.version}`);
-    },
-    onError: (err: Error) => toast.error(err.message || "Could not promote"),
+    onError: (err: Error) =>
+      toast.error(err.message || "Nothing was published. Try again."),
   });
 
   const rollback = useMutation({
     ...rollbackOptions(projectId, collectionId),
     onSuccess: (published) => {
-      refreshContent();
-      toast.success(`Restored as v${published.version}`);
+      refresh();
+      toast.success(`Restored as version ${published.version}`);
     },
-    onError: (err: Error) => toast.error(err.message || "Could not restore"),
+    onError: (err: Error) =>
+      toast.error(err.message || "The version was not restored. Try again."),
   });
 
-  useHeaderActions({
-    "add-new-collection": () => setIsPromptOpen(true),
-  });
+  const add = can("editor") ? () => setIsAdding(true) : undefined;
+  const version = view.data?.version ?? 0;
 
-  // A project spans every environment and a collection keeps one name, so this
-  // URL is the same everywhere. Only the API key differs, and the key is what
-  // selects which environment's content comes back.
-  //
-  // The key is never in the URL: keys are stored hashed, and a secret in a URL
-  // ends up in browser history, proxy logs and referrer headers.
-  const deliveryUrl = selected
-    ? `${DELIVERY_BASE_URL}/api/content/${projectId}/${collectionId}`
-    : "";
+  // The key is never in this address. It selects the environment, and a secret
+  // in a URL ends up in browser history, proxy logs and referrer headers.
+  const deliveryUrl = `${DELIVERY_BASE_URL}/api/content/${projectId}/${collectionId}`;
 
-  const copyApiUrl = () => {
-    if (!deliveryUrl) return;
-    navigator.clipboard.writeText(deliveryUrl);
-    toast.success(
-      "Copied. Send your API key as an x-Operon-key header when you call it.",
+  const body = () => {
+    if (collections.isError || view.isError) {
+      return (
+        <ErrorState
+          title="This content did not load"
+          onRetry={() => {
+            collections.refetch();
+            if (collectionId) view.refetch();
+          }}
+        />
+      );
+    }
+    if (collections.isPending || (collectionId && view.isPending)) {
+      return (
+        <PageBody>
+          <LoadingRows rows={6} />
+        </PageBody>
+      );
+    }
+    if (!selected || !view.data) {
+      return (
+        <EmptyState
+          title="No collections yet"
+          description="A collection is one piece of content your site fetches by name, such as a hero or a pricing table."
+          action={add && <Button onClick={add}>Add collection</Button>}
+        />
+      );
+    }
+    return (
+      <Tabs
+        fill
+        tabs={[
+          {
+            label: "Variants",
+            content: (
+              <div {...classes.columnsStyle}>
+                <ContentEditor
+                  key={`${collectionId}-${version}`}
+                  variants={
+                    view.data.variants?.length
+                      ? view.data.variants
+                      : [{ key: "default", data: {} }]
+                  }
+                  rules={view.data.ruleEngine.decisions}
+                  version={version}
+                  canEdit={can("editor")}
+                  isSaving={saveVersion.isPending}
+                  onSave={(variants) => saveVersion.mutate({ variants })}
+                />
+                <VisitorPreview
+                  projectId={projectId}
+                  collectionId={collectionId}
+                  version={version}
+                  rules={view.data.ruleEngine.decisions}
+                />
+              </div>
+            ),
+          },
+          {
+            label: "Rules",
+            content: (
+              <div {...classes.paneStyle}>
+                <RulesPanel projectId={projectId} collectionId={collectionId} />
+              </div>
+            ),
+          },
+          {
+            label: "Versions",
+            content: (
+              <div {...classes.paneStyle}>
+                <HistoryPanel
+                  projectId={projectId}
+                  collectionId={collectionId}
+                  versions={versions.data ?? []}
+                  isPending={versions.isPending}
+                  isError={versions.isError}
+                  onRetry={() => versions.refetch()}
+                  isRollingBack={rollback.isPending}
+                  onRollback={
+                    can("owner")
+                      ? (version) => rollback.mutate({ version })
+                      : undefined
+                  }
+                />
+              </div>
+            ),
+          },
+          {
+            label: "Promote",
+            content: (
+              <div {...classes.paneStyle}>
+                <PromotePanel
+                  projectId={projectId}
+                  collectionId={collectionId}
+                  environments={environments}
+                  currentEnvironmentId={activeEnvironment?.id ?? ""}
+                  canPromote={can("owner")}
+                  onPromoted={refresh}
+                />
+              </div>
+            ),
+          },
+        ]}
+      />
     );
   };
 
-  const variants: Variant[] = view?.variants?.length
-    ? view.variants
-    : [{ key: "default", data: {} }];
-
   return (
-    <Box {...classes.pageContainerStyle}>
-      <aside {...classes.sidebarStyle}>
-        <Box {...classes.sidebarTitleStyle}>Collections</Box>
-        <Box {...classes.collectionListStyle}>
-          {collections.map((col) => {
-            const isActive = col.id === collectionId;
-            return (
-              <Box
-                key={col.id}
-                {...classes.collectionItemStyle}
-                style={{
-                  backgroundColor: isActive
-                    ? "var(--operon-color-surface-raised)"
-                    : undefined,
-                  color: isActive ? "var(--operon-color-primary)" : undefined,
-                  borderColor: isActive
-                    ? "var(--operon-color-primary)"
-                    : undefined,
-                }}
-                onClick={() => col.id && setActiveCollectionId(col.id)}
-              >
-                {col.name}
-              </Box>
-            );
-          })}
-        </Box>
-      </aside>
-
-      <Box {...classes.contentAreaStyle}>
-        {selected ? (
-          <Box {...classes.workspaceStyle}>
-            <Box {...classes.toolbarStyle}>
-              <Box {...classes.toolbarTitleGroupStyle}>
-                <Box {...classes.titleStyle}>{selected.name}</Box>
-                {/* Which environment you are editing is the single most
-                    important thing to be sure of on this screen. */}
-                <Badge
-                  variant="solid"
-                  color="neutral"
-                  className={classes.envBadgeStyle.className}
-                >
-                  {activeEnvironment?.name ?? "no environment"}
-                </Badge>
-              </Box>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={copyApiUrl}
-                title={deliveryUrl}
-                style={{ gap: 6 }}
-              >
-                <Copy size={15} /> Copy API URL
-              </Button>
-            </Box>
-
-            <Tabs
-              style={{ width: "100%" }}
-              tabs={[
-                {
-                  label: "Content",
-                  content: (
-                    <ContentEditor
-                      variants={variants}
-                      version={view?.version ?? 0}
-                      isSaving={saveVersion.isPending}
-                      onSave={(next, note) =>
-                        saveVersion.mutate({ variants: next, note })
-                      }
-                    />
-                  ),
-                },
-                {
-                  label: `History${versions.length ? ` (${versions.length})` : ""}`,
-                  content: (
-                    <HistoryPanel
-                      projectId={projectId}
-                      collectionId={collectionId}
-                      versions={versions}
-                      isLoading={versionsLoading}
-                      isRollingBack={rollback.isPending}
-                      onRollback={(version) => rollback.mutate({ version })}
-                    />
-                  ),
-                },
-                {
-                  label: "Promote",
-                  content: (
-                    <PromotePanel
-                      environments={environments}
-                      currentEnvironmentId={activeEnvironment?.id ?? ""}
-                      target={promoteTarget}
-                      onTargetChange={setPromoteTarget}
-                      diff={diff}
-                      isLoadingDiff={diffLoading}
-                      isPromoting={promote.isPending}
-                      onPromote={() =>
-                        promoteTarget &&
-                        promote.mutate({ targetEnvironmentId: promoteTarget })
-                      }
-                    />
-                  ),
-                },
-              ]}
-            />
-          </Box>
+    <Page
+      copy="project-details"
+      crumbs={[
+        { label: "Content", to: "/projects" },
+        ...(selected
+          ? [
+              { label: name, to: `/projects/${projectId}` },
+              { label: selected.name },
+            ]
+          : [{ label: name }]),
+      ]}
+      group={group(collectionId)}
+      status={
+        view.data &&
+        (version > 0 ? (
+          <Badge color="success" dot>
+            Version {version}
+          </Badge>
         ) : (
-          <Box {...classes.emptyStyle}>
-            This project has no collections yet. Add one to start serving
-            content.
-          </Box>
-        )}
-      </Box>
-
+          <Badge color="neutral">Not published</Badge>
+        ))
+      }
+      actions={
+        <>
+          {selected && (
+            <CopyValue value={deliveryUrl} label="delivery address">
+              {null}
+            </CopyValue>
+          )}
+          {add && selected && (
+            <Button variant="outline" size="sm" onClick={add}>
+              Add collection
+            </Button>
+          )}
+        </>
+      }
+    >
+      {body()}
       <PromptModal
-        isOpen={isPromptOpen}
-        onClose={() => setIsPromptOpen(false)}
-        onSubmit={(name) =>
-          createCollection.mutate({ name: name.trim(), data: {} })
+        isOpen={isAdding}
+        onClose={() => setIsAdding(false)}
+        onSubmit={(value) =>
+          createCollection.mutate({ name: value.trim(), data: {} })
         }
         title="Add a collection"
-        message="Collections are addressed by name in the delivery URL, so pick something stable."
+        message="Your site fetches a collection by its name, so pick one that will not change."
         placeholder="hero"
+        submitText="Add"
       />
-    </Box>
+    </Page>
   );
 };

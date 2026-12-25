@@ -1,237 +1,109 @@
-import { Box, Button, Chip, Input } from "@operonstudio/ui";
-import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import {
+  Button,
+  Chip,
+  ErrorState,
+  Field,
+  Input,
+  LoadingScreen,
+  OperonLockup,
+} from "@operonstudio/ui";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { useOnboarding } from "./hooks";
 import * as classes from "./style";
 
-const WORKSPACE_SUGGESTIONS = ["Personal", "My Team", "Playground"];
-const ENV_SUGGESTIONS = ["development", "staging", "production"];
-
-interface OnboardingGateProps {
-  children: ReactNode;
-}
+const STEPS = {
+  workspace: {
+    title: "Name your workspace",
+    body: "Everything in Operon lives in a workspace: projects, content, events and the people who can see them.",
+    label: "Workspace name",
+    initial: "Personal",
+    suggestions: ["Personal", "My team", "Playground"],
+    submit: "Create workspace",
+  },
+  environment: {
+    title: "Add an environment",
+    body: "Environments keep what visitors see apart from what you are still working on. Development is a good first one.",
+    label: "Environment name",
+    initial: "Development",
+    suggestions: ["Development", "Staging", "Production"],
+    submit: "Create environment",
+  },
+} as const;
 
 /**
- * Blocks compose product access until the signed-in user has at least one
- * workspace AND at least one environment inside it. Consumes `useAuth` outer
- * context via localStorage-backed active IDs.
+ * Holds the console back until the signed-in user has a workspace with an
+ * environment in it, because every screen needs both to have a URL to call.
  */
-export const OnboardingGate = ({ children }: OnboardingGateProps) => {
-  const {
-    step,
-    isLoading,
-    isErrored,
-    createWorkspace,
-    isCreatingWorkspace,
-    createEnvironment,
-    isCreatingEnvironment,
-  } = useOnboarding();
+export const OnboardingGate = ({ children }: { children: ReactNode }) => {
+  const { step, retry, createWorkspace, createEnvironment } = useOnboarding();
 
-  if (isLoading) {
-    return <Box {...classes.centeredLoaderStyle}>Loading your workspace…</Box>;
-  }
-
-  if (isErrored) {
-    return (
-      <Box {...classes.backdropStyle}>
-        <Box {...classes.errorPanelStyle}>
-          <Box {...classes.titleStyle}>Something went wrong</Box>
-          <Box {...classes.bodyStyle}>
-            We couldn&apos;t reach the Compose backend. Check that
-            `operon-compose-backend` is running on port 8080, then reload.
-          </Box>
-          <Box {...classes.actionsStyle}>
-            <Button size="sm" onClick={() => window.location.reload()}>
-              Reload
-            </Button>
-          </Box>
-        </Box>
-      </Box>
-    );
-  }
-
-  if (step === "workspace") {
-    return (
-      <WorkspaceStep
-        onSubmit={createWorkspace}
-        isSubmitting={isCreatingWorkspace}
-      />
-    );
-  }
-
-  if (step === "environment") {
-    return (
-      <EnvironmentStep
-        onSubmit={createEnvironment}
-        isSubmitting={isCreatingEnvironment}
-      />
-    );
-  }
-
-  return <>{children}</>;
+  if (step === "ready") return <>{children}</>;
+  if (step === "loading") return <LoadingScreen label="Opening Compose" />;
+  if (step === "error") return <ErrorState onRetry={retry} />;
+  return step === "workspace" ? (
+    <NameStep
+      key={step}
+      step={step}
+      isSubmitting={createWorkspace.isPending}
+      onSubmit={(name) => createWorkspace.mutate(name)}
+    />
+  ) : (
+    <NameStep
+      key={step}
+      step={step}
+      isSubmitting={createEnvironment.isPending}
+      onSubmit={(name) => createEnvironment.mutate({ name })}
+    />
+  );
 };
 
-// ─── Workspace step ─────────────────────────────────────────────────────────
-
-function WorkspaceStep({
-  onSubmit,
+function NameStep({
+  step,
   isSubmitting,
+  onSubmit,
 }: {
+  step: keyof typeof STEPS;
+  isSubmitting: boolean;
   onSubmit: (name: string) => void;
-  isSubmitting: boolean;
 }) {
-  const [name, setName] = useState("Personal");
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const trimmed = name.trim();
+  const copy = STEPS[step];
+  const [name, setName] = useState<string>(copy.initial);
 
-  useEffect(() => {
-    inputRef.current?.focus();
-    inputRef.current?.select();
-  }, []);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!trimmed || isSubmitting) return;
-    onSubmit(trimmed);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (name.trim()) onSubmit(name.trim());
   };
 
   return (
-    <Box {...classes.backdropStyle}>
-      <form onSubmit={handleSubmit} {...classes.cardStyle}>
-        <Box {...classes.eyebrowStyle}>Step 1 of 2</Box>
-        <Box {...classes.titleStyle}>Create your first workspace</Box>
-        <Box {...classes.bodyStyle}>
-          A workspace is the top-level container for your Compose projects, API
-          keys, and rules. You can add more later.
-        </Box>
-        <Box {...classes.fieldGroupStyle}>
-          <label {...classes.labelStyle} htmlFor="ob-ws-name">
-            Workspace name
-          </label>
+    <main {...classes.screenStyle}>
+      <form onSubmit={submit} {...classes.formStyle}>
+        <OperonLockup height={22} />
+        <h1 {...classes.titleStyle}>{copy.title}</h1>
+        <p {...classes.bodyStyle}>{copy.body}</p>
+        <Field label={copy.label} htmlFor="onboarding-name" required>
           <Input
-            id="ob-ws-name"
-            ref={inputRef}
+            id="onboarding-name"
             value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Personal"
-            required
+            onChange={(event) => setName(event.target.value)}
             autoComplete="off"
+            autoFocus
           />
-          <Box {...classes.suggestionsRowStyle}>
-            {WORKSPACE_SUGGESTIONS.map((s) => (
-              <Chip
-                key={s}
-                size="sm"
-                variant="outline"
-                color="secondary"
-                label={s}
-                onClick={() => setName(s)}
-              />
-            ))}
-          </Box>
-          <Box {...classes.helpStyle}>
-            Tip: use “Personal” if you&apos;re just exploring.
-          </Box>
-        </Box>
-        <Box {...classes.actionsStyle}>
-          <Button
-            type="submit"
-            size="md"
-            disabled={!trimmed || isSubmitting}
-            aria-label="Create workspace"
-          >
-            {isSubmitting ? "Creating…" : "Create workspace"}
-          </Button>
-        </Box>
+        </Field>
+        <div {...classes.suggestionsStyle}>
+          {copy.suggestions.map((suggestion) => (
+            <Chip
+              key={suggestion}
+              size="sm"
+              variant="outline"
+              label={suggestion}
+              onClick={() => setName(suggestion)}
+            />
+          ))}
+        </div>
+        <Button type="submit" disabled={!name.trim()} loading={isSubmitting}>
+          {copy.submit}
+        </Button>
       </form>
-    </Box>
-  );
-}
-
-// ─── Environment step ───────────────────────────────────────────────────────
-
-function EnvironmentStep({
-  onSubmit,
-  isSubmitting,
-}: {
-  onSubmit: (name: string, description?: string) => void;
-  isSubmitting: boolean;
-}) {
-  const [name, setName] = useState("development");
-  const [description, setDescription] = useState("Local development");
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const trimmed = name.trim();
-
-  useEffect(() => {
-    inputRef.current?.focus();
-    inputRef.current?.select();
-  }, []);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!trimmed || isSubmitting) return;
-    onSubmit(trimmed, description.trim() || undefined);
-  };
-
-  return (
-    <Box {...classes.backdropStyle}>
-      <form onSubmit={handleSubmit} {...classes.cardStyle}>
-        <Box {...classes.eyebrowStyle}>Step 2 of 2</Box>
-        <Box {...classes.titleStyle}>Add an environment</Box>
-        <Box {...classes.bodyStyle}>
-          Environments let you serve different content and rules to different
-          audiences (dev, staging, prod). Every project lives inside an
-          environment.
-        </Box>
-        <Box {...classes.fieldGroupStyle}>
-          <label {...classes.labelStyle} htmlFor="ob-env-name">
-            Environment name
-          </label>
-          <Input
-            id="ob-env-name"
-            ref={inputRef}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="development"
-            required
-            autoComplete="off"
-          />
-          <Box {...classes.suggestionsRowStyle}>
-            {ENV_SUGGESTIONS.map((s) => (
-              <Chip
-                key={s}
-                size="sm"
-                variant="outline"
-                color="secondary"
-                label={s}
-                onClick={() => setName(s)}
-              />
-            ))}
-          </Box>
-        </Box>
-        <Box {...classes.fieldGroupStyle}>
-          <label {...classes.labelStyle} htmlFor="ob-env-desc">
-            Description <span {...classes.helpStyle}>(optional)</span>
-          </label>
-          <Input
-            id="ob-env-desc"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Local development"
-            autoComplete="off"
-          />
-        </Box>
-        <Box {...classes.actionsStyle}>
-          <Button
-            type="submit"
-            size="md"
-            disabled={!trimmed || isSubmitting}
-            aria-label="Create environment"
-          >
-            {isSubmitting ? "Creating…" : "Create environment"}
-          </Button>
-        </Box>
-      </form>
-    </Box>
+    </main>
   );
 }

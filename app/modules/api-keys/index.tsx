@@ -1,315 +1,164 @@
 import {
-  AlertTriangle,
-  Check,
-  Copy,
-  Plus,
-  RefreshCw,
-} from "@operonstudio/icons";
-import { Box, Button, Modal, toast } from "@operonstudio/ui";
+  Alert,
+  Button,
+  ConfirmModal,
+  CopyValue,
+  DataTable,
+  EmptyState,
+  ErrorState,
+  formatDate,
+  LoadingRows,
+  Modal,
+  PageBody,
+  toast,
+} from "@operonstudio/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { getPageContentOptions } from "#/common/api/content-api";
 import { useActiveScope } from "#/common/use-active-scope";
-import { ConfirmModal } from "#/components/confirm-modal";
-import { useActiveEnvironment } from "#/modules/environments/hooks";
+import { Page } from "#/components/page";
+import { useActiveEnvironment, useCan } from "#/modules/workspace/hooks";
 import {
   getApiKeysOptions,
+  type ProjectWithKeys,
   type RegenerateKeyResult,
   regenerateApiKeyOptions,
 } from "./api";
 import * as classes from "./style";
 
 export const ApiKeysPage = () => {
-  // Subscribes to the active workspace and environment. The queries below
-  // are keyed by them, so this component has to re-render when they resolve.
   useActiveScope();
-  const [copied, setCopied] = useState(false);
-  const [keyToRegenerate, setKeyToRegenerate] = useState<{
-    projectId: string;
-    projectName: string;
-    hasExistingKey: boolean;
-  } | null>(null);
-  const [revealed, setRevealed] = useState<RegenerateKeyResult | null>(null);
-
+  const can = useCan();
   const queryClient = useQueryClient();
   const { activeEnvironment } = useActiveEnvironment();
+  const projects = useQuery(getApiKeysOptions());
+  const { data: copy } = useQuery(getPageContentOptions("api-keys"));
+  const [target, setTarget] = useState<ProjectWithKeys | null>(null);
+  const [revealed, setRevealed] = useState<RegenerateKeyResult | null>(null);
+  const place = activeEnvironment?.name ?? "this environment";
 
-  const {
-    data: projectsWithKeys,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery(getApiKeysOptions());
-  const { data: pageData } = useQuery(getPageContentOptions("api-keys"));
-  const labels = pageData?.content?.labels;
-  const modals = pageData?.modals;
-
-  const { mutate: regenerateApiKey, isPending } = useMutation({
+  const regenerate = useMutation({
     ...regenerateApiKeyOptions,
-    onSuccess: (data) => {
-      // API keys are hashed at rest; this is the only time the user will see
-      // the plaintext value. Show it in a modal and force an explicit dismiss.
-      setRevealed(data);
+    onSuccess: (key) => {
+      setRevealed(key);
       queryClient.invalidateQueries({ queryKey: getApiKeysOptions().queryKey });
     },
-    onError: () => {
-      toast.error(labels?.regenerateError ?? "Failed to regenerate API key");
-    },
+    onError: () => toast.error("The key was not made. Try again."),
   });
 
-  const handleCopyKey = (value: string) => {
-    navigator.clipboard.writeText(value);
-    setCopied(true);
-    toast.success(labels?.copySuccess ?? "Copied to clipboard");
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleRegenerateClick = (
-    projectId: string,
-    projectName: string,
-    hasExistingKey: boolean,
-  ) => {
-    setKeyToRegenerate({ projectId, projectName, hasExistingKey });
-  };
-
-  const confirmRegenerate = () => {
-    if (!keyToRegenerate || !activeEnvironment) return;
-    regenerateApiKey({
-      projectId: keyToRegenerate.projectId,
-      req: { environmentId: activeEnvironment.id },
-    });
-    setKeyToRegenerate(null);
-  };
-
-  const [isMounted, setIsMounted] = useState(false);
-  useEffect(() => setIsMounted(true), []);
-
-  if (!isMounted || isLoading) {
-    return (
-      <Box {...classes.pageContainerStyle}>
-        <Box
-          style={{
-            padding: "40px",
-            textAlign: "center",
-            color: "var(--operon-color-text-muted)",
-          }}
-        >
-          Loading API keys…
-        </Box>
-      </Box>
-    );
-  }
-
-  if (isError) {
-    return (
-      <Box {...classes.pageContainerStyle}>
-        <Box
-          style={{
-            padding: "32px",
-            textAlign: "center",
-            border: "1px solid var(--operon-color-border)",
-            borderRadius: "12px",
-          }}
-        >
-          <Box
-            style={{
-              fontSize: "15px",
-              fontWeight: 700,
-              marginBottom: 8,
-              color: "var(--operon-color-text)",
-            }}
-          >
-            Could not load API keys
-          </Box>
-          <Box
-            style={{
-              fontSize: "13px",
-              color: "var(--operon-color-text-muted)",
-              marginBottom: 16,
-            }}
-          >
-            The Compose backend didn't respond.
-          </Box>
-          <Button variant="primary" onClick={() => refetch()}>
-            Retry
-          </Button>
-        </Box>
-      </Box>
-    );
-  }
-
-  const hasAnyProject = (projectsWithKeys ?? []).length > 0;
+  const hasKey = (project: ProjectWithKeys | null) =>
+    Boolean(project?.keys?.length);
 
   return (
-    <Box {...classes.pageContainerStyle}>
-      {!hasAnyProject && (
-        <Box
-          style={{
-            padding: "40px 24px",
-            textAlign: "center",
-            border: "1px dashed var(--operon-color-border)",
-            borderRadius: "12px",
-            color: "var(--operon-color-text-muted)",
-          }}
-        >
-          No projects yet. Create a project in this environment to generate API
-          keys.
-        </Box>
-      )}
-
-      <Box display="flex" direction="column" gap={32}>
-        {projectsWithKeys?.map((project) => (
-          <Box key={project.id} {...classes.projectSectionStyle}>
-            <Box display="flex" justify="space-between" align="center">
-              <Box {...classes.projectTitleStyle}>{project.name}</Box>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  handleRegenerateClick(
-                    project.id,
-                    project.name,
-                    Boolean(project.keys?.length),
-                  )
-                }
-                disabled={isPending || !activeEnvironment}
-                style={{ gap: 6 }}
-              >
-                {project.keys?.length ? (
-                  <>
-                    <RefreshCw size={14} /> Regenerate
-                  </>
-                ) : (
-                  <>
-                    <Plus size={14} /> Generate key
-                  </>
-                )}
-              </Button>
-            </Box>
-
-            <Box display="flex" direction="column" gap={12}>
-              {project.keys?.length ? (
-                project.keys.map((apiKey) => (
-                  <Box key={apiKey.id} {...classes.keyContainerStyle}>
-                    <Box {...classes.keyInfoStyle}>
-                      <Box {...classes.keyNameStyle}>
-                        {apiKey.name || `${apiKey.environment} key`}
-                      </Box>
-                      <Box {...classes.keyDateStyle}>
-                        {labels?.createdOn ?? "Created on"}{" "}
-                        {new Date(apiKey.createdAt).toLocaleDateString()}
-                      </Box>
-                    </Box>
-
-                    <Box {...classes.keyValueStyle} title="Key prefix">
-                      {apiKey.prefix || "opc_…"}
-                    </Box>
-                  </Box>
-                ))
-              ) : (
-                <Box
-                  style={{
-                    padding: "16px",
-                    textAlign: "center",
-                    color: "var(--operon-color-text-muted)",
-                    fontSize: "13px",
-                  }}
-                >
-                  No key for this project in{" "}
-                  {activeEnvironment?.name ?? "this environment"} yet. Generate
-                  one to start calling the delivery API.
-                </Box>
-              )}
-            </Box>
-          </Box>
-        ))}
-      </Box>
+    <Page copy="api-keys" crumbs={[{ label: "API keys" }]}>
+      <PageBody intro={copy?.page.subtitle}>
+        {projects.isError ? (
+          <ErrorState
+            title="The keys did not load"
+            onRetry={() => projects.refetch()}
+          />
+        ) : projects.isPending ? (
+          <LoadingRows />
+        ) : projects.data.length === 0 ? (
+          <EmptyState
+            title="No projects yet"
+            description="Create a project first. Each one gets its own key in each environment."
+          />
+        ) : (
+          <DataTable
+            label={`API keys in ${place}`}
+            rows={projects.data}
+            rowKey={(project) => project.id}
+            columns={[
+              {
+                key: "project",
+                header: "Project",
+                cell: (project) => project.name,
+              },
+              {
+                key: "key",
+                header: `Key in ${place}`,
+                cell: (project) =>
+                  hasKey(project) ? (
+                    <span {...classes.prefixStyle}>
+                      {project.keys[0].prefix || "opc_…"}
+                    </span>
+                  ) : (
+                    <span {...classes.noneStyle}>None yet</span>
+                  ),
+              },
+              {
+                key: "created",
+                header: "Created",
+                cell: (project) =>
+                  hasKey(project) && formatDate(project.keys[0].createdAt),
+              },
+              {
+                key: "actions",
+                header: "",
+                align: "right",
+                cell: (project) =>
+                  can("owner") && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={!activeEnvironment || regenerate.isPending}
+                      aria-label={`${hasKey(project) ? "Replace" : "Create"} the key of ${project.name}`}
+                      onClick={() => setTarget(project)}
+                    >
+                      {hasKey(project) ? "Replace" : "Create key"}
+                    </Button>
+                  ),
+              },
+            ]}
+          />
+        )}
+      </PageBody>
 
       <ConfirmModal
-        isOpen={!!keyToRegenerate}
-        onClose={() => setKeyToRegenerate(null)}
-        onConfirm={confirmRegenerate}
+        isOpen={target !== null}
+        onClose={() => setTarget(null)}
+        onConfirm={() =>
+          target &&
+          activeEnvironment &&
+          regenerate.mutate({
+            projectId: target.id,
+            req: { environmentId: activeEnvironment.id },
+          })
+        }
         title={
-          keyToRegenerate?.hasExistingKey
-            ? (modals?.regenerate?.title ?? "Regenerate API key")
-            : "Generate API key"
+          hasKey(target)
+            ? `Replace the key of ${target?.name}?`
+            : `Create a key for ${target?.name}?`
         }
         message={
-          keyToRegenerate?.hasExistingKey
-            ? (modals?.regenerate?.message ??
-              `Any application using the current ${keyToRegenerate?.projectName} key will lose access the moment you regenerate. You will see the new key exactly once, so copy it before dismissing the dialog.`)
-            : `This creates the first key for ${keyToRegenerate?.projectName} in ${activeEnvironment?.name ?? "this environment"}. You will see it exactly once, so copy it before dismissing the dialog.`
+          hasKey(target)
+            ? `Anything using the current key in ${place} stops working straight away. You see the new key once.`
+            : `This key reads what ${target?.name} publishes in ${place}. You see it once, so copy it before closing.`
         }
-        confirmText={
-          keyToRegenerate?.hasExistingKey
-            ? (modals?.regenerate?.confirmLabel ?? "Regenerate")
-            : "Generate"
-        }
-        isDestructive={keyToRegenerate?.hasExistingKey ?? false}
+        confirmText={hasKey(target) ? "Replace key" : "Create key"}
+        isDestructive={hasKey(target)}
       />
 
-      {/* One-shot reveal modal. The plaintext value is never returned again. */}
       <Modal
-        isOpen={!!revealed}
+        isOpen={revealed !== null}
         onClose={() => setRevealed(null)}
-        title="Your new API key"
+        closeOnOverlayClick={false}
+        title="Copy your new key"
         size="md"
         footer={
-          <Box
-            display="flex"
-            justify="flex-end"
-            gap="12px"
-            style={{ width: "100%" }}
-          >
-            <Button variant="outline" onClick={() => setRevealed(null)}>
-              I've saved it
-            </Button>
-            <Button
-              variant="primary"
-              onClick={() => revealed && handleCopyKey(revealed.plaintextValue)}
-              style={{ gap: 6 }}
-            >
-              {copied ? <Check size={14} /> : <Copy size={14} />}
-              Copy key
-            </Button>
-          </Box>
+          <Button onClick={() => setRevealed(null)}>I have saved it</Button>
         }
       >
         {revealed && (
-          <Box display="flex" direction="column" gap="12px">
-            <Box
-              display="flex"
-              align="center"
-              gap="8px"
-              style={{
-                background: "rgba(255, 176, 32, 0.10)",
-                border: "1px solid rgba(255, 176, 32, 0.35)",
-                color: "var(--operon-color-warning)",
-                borderRadius: "8px",
-                padding: "10px 12px",
-                fontSize: "13px",
-              }}
-            >
-              <AlertTriangle size={16} />
-              This is the only time you'll see this key. Store it in a secret
-              manager before dismissing this dialog.
-            </Box>
-            <Box
-              style={{
-                fontFamily: "var(--operon-typography-mono)",
-                fontSize: "13px",
-                padding: "12px 14px",
-                background: "var(--operon-color-surface-sunken)",
-                borderRadius: "8px",
-                wordBreak: "break-all",
-                userSelect: "all",
-              }}
-            >
-              {revealed.plaintextValue}
-            </Box>
-          </Box>
+          <div {...classes.revealStyle}>
+            <Alert variant="warning">
+              This is the only time the key is shown.
+            </Alert>
+            <CopyValue value={revealed.plaintextValue} label="key" />
+          </div>
         )}
       </Modal>
-    </Box>
+    </Page>
   );
 };

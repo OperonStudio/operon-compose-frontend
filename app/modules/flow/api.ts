@@ -1,6 +1,7 @@
-import { mutationOptions } from "@tanstack/react-query";
+import { queryOptions } from "@tanstack/react-query";
 import { getActiveScope } from "#/common/active-scope";
 import { Endpoints } from "#/common/api/endpoints";
+import { queryKeys } from "#/common/api/query-keys";
 import { operonApiClient } from "#/libs/apiClient";
 
 /** One condition, and how it fared against the supplied attributes. */
@@ -47,19 +48,33 @@ export interface Simulation {
 }
 
 /**
- * Asks the server what a request carrying these attributes would receive.
+ * Asks the server what a visitor with these attributes would receive.
  *
- * Deliberately a round trip rather than evaluating in the browser: a
- * re-implementation of the matching would drift from what actually gets served,
- * and a simulator you cannot trust is worse than none.
+ * Deliberately a round trip rather than evaluating in the browser: the server
+ * answers with the code that serves real visitors, so this cannot drift from it.
  */
-export const simulateOptions = (projectId: string, collectionId: string) =>
-  mutationOptions({
-    mutationFn: async (attributes: Record<string, string>) => {
-      const { workspaceId, environmentId, hasEnvironment } = getActiveScope();
-      if (!hasEnvironment)
-        throw new Error("No active workspace or environment");
-      return await operonApiClient.post<Simulation>(
+export const getSimulationOptions = (
+  projectId: string,
+  collectionId: string,
+  /** Part of the key, so publishing asks again. */
+  version: number,
+  attributes: Record<string, string>,
+) => {
+  const { workspaceId, environmentId, hasEnvironment } = getActiveScope();
+  return queryOptions({
+    queryKey: [
+      ...queryKeys.collection(
+        workspaceId,
+        environmentId,
+        projectId,
+        collectionId,
+      ),
+      "simulate",
+      version,
+      attributes,
+    ],
+    queryFn: async () =>
+      await operonApiClient.post<Simulation>(
         Endpoints.composeEndpoints.COLLECTION_SIMULATE(
           workspaceId,
           environmentId,
@@ -67,6 +82,8 @@ export const simulateOptions = (projectId: string, collectionId: string) =>
           collectionId,
         ),
         { attributes },
-      );
-    },
+      ),
+    enabled:
+      hasEnvironment && Boolean(projectId && collectionId) && version > 0,
   });
+};

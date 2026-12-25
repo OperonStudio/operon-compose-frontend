@@ -36,8 +36,11 @@ const operonGlobal = () =>
 // Read once at module scope: it comes from the build, so it cannot change
 // while the app is running and does not belong in a dependency list.
 const API_KEY = import.meta.env.VITE_OPERON_KEY;
+// Without an address a production build does not track. Guessing the local one
+// made every visitor's browser call their own computer.
 const ANALYTICS_BASE_URL =
-  import.meta.env.VITE_OPERON_ANALYTICS_BACKEND_URL ?? "http://localhost:8083";
+  import.meta.env.VITE_OPERON_ANALYTICS_BACKEND_URL ??
+  (import.meta.env.DEV ? "http://localhost:8083" : "");
 
 /**
  * Loads the script once per page, whatever calls this.
@@ -83,7 +86,7 @@ const AnalyticsSdk = () => {
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
-    if (!API_KEY) return;
+    if (!API_KEY || !ANALYTICS_BASE_URL) return;
 
     let cancelled = false;
     loadOperon().then(

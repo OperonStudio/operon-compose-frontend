@@ -21,6 +21,12 @@ export const quietLinkStyle = css({
   "&:hover": { color: "var(--operon-color-text)" },
 });
 
+export const rowEndStyle = css({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "4px",
+});
+
 export const descriptionStyle = css({
   fontSize: "var(--operon-font-size-sm)",
   color: "var(--operon-color-text-muted)",

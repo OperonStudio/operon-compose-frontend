@@ -1,6 +1,11 @@
-import { type AppShellNavGroup, distinctNames } from "@operonstudio/ui";
+import {
+  type AppShellNavGroup,
+  distinctNames,
+  PinButton,
+} from "@operonstudio/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "@tanstack/react-router";
+import { useQuickLinks } from "#/common/quick-links";
 import { useActiveScope } from "#/common/use-active-scope";
 import { getProjectOptions, getProjectsOptions } from "./api";
 import { getCollectionsOptions } from "./projectId/api";
@@ -9,6 +14,7 @@ import { getCollectionsOptions } from "./projectId/api";
 export function useProject(projectId: string) {
   useActiveScope();
   const { pathname } = useLocation();
+  const pins = useQuickLinks();
   const project = useQuery(getProjectOptions(projectId));
   const collections = useQuery(getCollectionsOptions(projectId));
 
@@ -28,6 +34,17 @@ export function useProject(projectId: string) {
         label: collection.name,
         href: `/projects/${projectId}?collection=${collection.id}`,
         isActive: collection.id === activeCollectionId,
+        action: (
+          <PinButton
+            pins={pins}
+            target={{
+              product: "compose",
+              path: `/projects/${projectId}?collection=${collection.id}`,
+              label: collection.name,
+              projectId,
+            }}
+          />
+        ),
         render: ({
           className,
           children,

@@ -10,6 +10,7 @@ import {
   formatDateTime,
   LoadingRows,
   PageBody,
+  PinButton,
   SegmentedControl,
   toast,
 } from "@operonstudio/ui";
@@ -24,6 +25,7 @@ import { useEffect, useState } from "react";
 import { getPageContentOptions } from "#/common/api/content-api";
 import { queryKeys } from "#/common/api/query-keys";
 import { resolveIcon } from "#/common/icon-map";
+import { useQuickLinks } from "#/common/quick-links";
 import { useActiveScope } from "#/common/use-active-scope";
 import { Page } from "#/components/page";
 import { useCan } from "#/modules/workspace/hooks";
@@ -49,6 +51,18 @@ const OpenLink = ({ project }: { project: Project }) => (
   >
     {project.name}
   </Link>
+);
+
+const PinProject = ({ project }: { project: Project }) => (
+  <PinButton
+    pins={useQuickLinks()}
+    target={{
+      product: "compose",
+      path: `/projects/${project.id}`,
+      projectId: project.id,
+    }}
+    name={project.name}
+  />
 );
 
 const SettingsLink = ({ project }: { project: Project }) => (
@@ -195,8 +209,13 @@ export const ProjectPage = () => {
                 key: "settings",
                 header: <span {...classes.hiddenStyle}>Settings</span>,
                 align: "right",
-                width: "90px",
-                cell: (project) => <SettingsLink project={project} />,
+                width: "130px",
+                cell: (project) => (
+                  <span {...classes.rowEndStyle}>
+                    <PinProject project={project} />
+                    <SettingsLink project={project} />
+                  </span>
+                ),
               },
             ]}
           />
@@ -213,7 +232,10 @@ export const ProjectPage = () => {
                     <span {...classes.descriptionStyle}>
                       Created {formatDateTime(createdAt(project))}
                     </span>
-                    <SettingsLink project={project} />
+                    <span {...classes.rowEndStyle}>
+                      <PinProject project={project} />
+                      <SettingsLink project={project} />
+                    </span>
                   </div>
                 </div>
               </Card>

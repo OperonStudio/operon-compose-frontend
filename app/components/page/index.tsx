@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import { getPageContentOptions } from "#/common/api/content-api";
 import { CONSOLE_URLS, HOMEPAGE_URL } from "#/common/consoles";
 import { resolveIcon } from "#/common/icon-map";
+import { useQuickLinks } from "#/common/quick-links";
 import { useScopeLevels } from "#/modules/workspace/hooks";
 
 interface Crumb {
@@ -31,7 +32,7 @@ interface PageProps extends Pick<AppShellProps, "status" | "searchItems"> {
   handlers?: Record<string, () => void>;
   /** Buttons this page draws itself, before the ones from its copy. */
   actions?: ReactNode;
-  /** The pages inside whatever is open, shown under the main navigation. */
+  /** The pages inside whatever is open, shown above the products. */
   group?: AppShellNavGroup;
   children: ReactNode;
 }
@@ -56,10 +57,21 @@ export const Page = ({
     current: "compose",
     urls: CONSOLE_URLS,
     pathname,
-    link: ({ href, ...props }) => <Link to={href} {...props} />,
+    link: ({ href, ...props }) => {
+      // The router takes what follows the question mark on its own.
+      const [to, query] = href.split("?");
+      const search = Object.fromEntries(new URLSearchParams(query));
+      return (
+        <Link
+          to={to}
+          search={search}
+          activeOptions={{ exact: true }}
+          {...props}
+        />
+      );
+    },
+    pins: useQuickLinks(),
   });
-  const main = navGroups.slice(0, 1);
-  const rest = navGroups.slice(1);
 
   const copyActions = (data?.page.actions ?? []).filter(
     (action) => handlers[action.id],
@@ -68,7 +80,12 @@ export const Page = ({
   return (
     <AppShell
       {...shell}
-      navGroups={group ? [...main, group, ...rest] : navGroups}
+      navGroups={
+        // Above the products, so a project's collections stay in sight.
+        group
+          ? [...navGroups.slice(0, -1), group, ...navGroups.slice(-1)]
+          : navGroups
+      }
       footerItems={footerItems}
       workspace={workspace}
       scope={[environment]}

@@ -1,4 +1,5 @@
 import { cx } from "@morph-css/kit";
+import { conditionInWords, valueInWords } from "#/common/words";
 import type { DecisionTrace, Simulation } from "../api";
 import * as classes from "./style";
 
@@ -24,9 +25,14 @@ export const RuleTrace = ({ result }: { result: Simulation }) => (
                 key={`${condition.attribute}-${condition.operator}`}
                 {...classes.traceWhyStyle}
               >
-                {condition.attribute} {condition.operator}{" "}
-                {String(condition.expected)}
-                {condition.present ? `, got ${condition.actual}` : ", not sent"}
+                {conditionInWords(
+                  condition.attribute,
+                  condition.operator,
+                  condition.expected,
+                )}
+                {condition.present
+                  ? `. This visitor: ${valueInWords(condition.actual)}`
+                  : ". Not known for this visitor"}
               </span>
             ))}
           </span>

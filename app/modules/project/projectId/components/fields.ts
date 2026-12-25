@@ -1,3 +1,5 @@
+import { inWords } from "#/common/words";
+
 export type FieldValue = string | number | boolean | null;
 
 export interface ContentField {
@@ -33,6 +35,19 @@ export const fieldName = (path: ContentField["path"]) =>
           : part,
     "",
   );
+
+/** `actions[0].label` as "Actions 1, label", for reading rather than editing. */
+export function fieldLabel(path: ContentField["path"]): string {
+  const label = path
+    .map((part) =>
+      typeof part === "number"
+        ? ` ${part + 1}`
+        : `, ${inWords(part).toLowerCase()}`,
+    )
+    .join("")
+    .replace(/^(, | )/, "");
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
 
 export function setField(
   data: Record<string, unknown>,

@@ -7,6 +7,7 @@ import {
   CopyValue,
   DataTable,
   ErrorState,
+  errorText,
   Field,
   formatDate,
   Input,
@@ -20,7 +21,6 @@ import {
 } from "@operonstudio/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { getPageContentOptions } from "#/common/api/content-api";
 import { queryKeys } from "#/common/api/query-keys";
 import { useActiveScope } from "#/common/use-active-scope";
 import { Page } from "#/components/page";
@@ -53,7 +53,6 @@ export const SettingsPage = () => {
   const { user } = useAuth();
   const can = useCan();
   const queryClient = useQueryClient();
-  const { data: copy } = useQuery(getPageContentOptions("settings"));
   const { data: workspace } = useQuery(getWorkspaceOptions(workspaceId));
   const members = useQuery(getWorkspaceMembersOptions());
   const invitations = useQuery(getInvitationsOptions());
@@ -74,7 +73,7 @@ export const SettingsPage = () => {
       toast.success(`Invitation sent to ${invitation.email}`);
     },
     onError: (err: Error) =>
-      toast.error(err.message || "The invitation was not sent. Try again."),
+      toast.error(errorText(err, "The invitation was not sent. Try again.")),
   });
 
   const revoke = useMutation({
@@ -89,7 +88,6 @@ export const SettingsPage = () => {
 
   return (
     <Page
-      copy="settings"
       crumbs={[{ label: "Settings" }]}
       actions={
         can("owner") && (
@@ -104,7 +102,7 @@ export const SettingsPage = () => {
       }
     >
       <InvitationConfirmModal token={token} onClose={clearToken} />
-      <PageBody intro={copy?.page.subtitle}>
+      <PageBody intro="The people who can open this workspace.">
         <Panel title="Workspace">
           <PanelRow label="Name" value={workspace?.name ?? ""} />
           <PanelRow

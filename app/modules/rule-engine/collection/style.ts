@@ -35,11 +35,6 @@ export const mutedStyle = css({
   color: "var(--operon-color-text-muted)",
 });
 
-export const codeStyle = css({
-  fontFamily: "var(--operon-typography-mono)",
-  fontSize: "var(--operon-font-size-sm)",
-});
-
 export const rowActionsStyle = css({ display: "inline-flex", gap: "2px" });
 
 export const formStyle = css({

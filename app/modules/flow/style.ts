@@ -39,6 +39,8 @@ export const warningStyle = css({
   color: "var(--operon-color-warning)",
 });
 
+export const contentStyle = css({ paddingBottom: "10px" });
+
 export const payloadStyle = css({
   margin: "0 0 10px",
   padding: "14px",

@@ -6,6 +6,7 @@ import {
   DataTable,
   EmptyState,
   ErrorState,
+  errorText,
   LoadingRows,
   toast,
 } from "@operonstudio/ui";
@@ -13,6 +14,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { activeScope, queryKeys } from "#/common/api/query-keys";
 import { useActiveScope } from "#/common/use-active-scope";
+import { conditionInWords } from "#/common/words";
 import { getCollectionOptions } from "#/modules/project/projectId/api";
 import { useCan } from "#/modules/workspace/hooks";
 import {
@@ -58,7 +60,7 @@ export const RulesPanel = ({ projectId, collectionId }: RulesPanelProps) => {
     toast.success("Rule saved");
   };
   const onError = (err: Error) =>
-    toast.error(err.message || "The rule was not saved. Try again.");
+    toast.error(errorText(err, "The rule was not saved. Try again."));
 
   const create = useMutation({
     ...(collectionId ? createRuleOptions : createProjectRuleOptions),
@@ -154,9 +156,7 @@ export const RulesPanel = ({ projectId, collectionId }: RulesPanelProps) => {
                 key: "when",
                 header: "When",
                 cell: (rule) => (
-                  <span {...classes.codeStyle}>
-                    {describeConditions(rule.conditions)}
-                  </span>
+                  <span>{describeConditions(rule.conditions)}</span>
                 ),
               },
               {
@@ -238,5 +238,5 @@ const describeConditions = (conditions: Condition[]) =>
   conditions.length === 0
     ? "No conditions, so it never applies"
     : conditions
-        .map((c) => `${c.attribute} ${c.operator} ${String(c.value)}`)
+        .map((c) => conditionInWords(c.attribute, c.operator, c.value))
         .join(" and ");

@@ -20,8 +20,8 @@ interface Crumb {
 }
 
 interface PageProps extends Pick<AppShellProps, "status" | "searchItems"> {
-  /** The Compose collection holding this page's button labels. */
-  copy: string;
+  /** The Compose collection holding this page's button labels, if it has any. */
+  copy?: string;
   /** Where this page sits. The last one is its title, as the sidebar has it. */
   crumbs: Crumb[];
   /**
@@ -38,7 +38,7 @@ interface PageProps extends Pick<AppShellProps, "status" | "searchItems"> {
 
 /** One Compose screen inside the shell every Operon console shares. */
 export const Page = ({
-  copy,
+  copy = "",
   crumbs,
   handlers = {},
   actions,

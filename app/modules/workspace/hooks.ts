@@ -1,5 +1,5 @@
 import { useAuth } from "@operonstudio/auth";
-import { type ScopeLevel, toast } from "@operonstudio/ui";
+import { errorText, type ScopeLevel, toast } from "@operonstudio/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import {
@@ -76,7 +76,10 @@ export function useScopeLevels() {
       setActiveEnvironment(environment.id);
       toast.success(`Environment "${environment.name}" created`);
     },
-    onError: () => toast.error("The environment was not created. Try again."),
+    onError: (err) =>
+      toast.error(
+        errorText(err, "The environment was not created. Try again."),
+      ),
   });
 
   const workspace: ScopeLevel = {

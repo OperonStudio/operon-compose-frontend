@@ -1,4 +1,5 @@
 import {
+  distinctNames,
   EmptyState,
   ErrorState,
   LoadingRows,
@@ -20,6 +21,7 @@ export const RuleEngineLayout = () => {
     projectId?: string;
     collectionId?: string;
   };
+  const names = distinctNames(projects.data ?? []);
   const project = projects.data?.find((p) => p.id === projectId);
   const collections = useQuery(getCollectionsOptions(projectId ?? ""));
   const collection = collections.data?.find((c) => c.id === collectionId);
@@ -33,11 +35,11 @@ export const RuleEngineLayout = () => {
       <div key={p.id}>
         <Link
           to="/rule-engine/$projectId"
-          params={{ projectId: p.id ?? "" }}
+          params={{ projectId: p.id }}
           activeOptions={{ exact: true }}
           {...classes.itemStyle}
         >
-          {p.name}
+          {names[p.id] ?? p.name}
         </Link>
         {p.id === projectId && (
           <div {...classes.nestedStyle}>
@@ -45,7 +47,7 @@ export const RuleEngineLayout = () => {
               <Link
                 key={c.id}
                 to="/rule-engine/$projectId/$collectionId"
-                params={{ projectId: p.id ?? "", collectionId: c.id ?? "" }}
+                params={{ projectId: p.id, collectionId: c.id ?? "" }}
                 {...classes.itemStyle}
               >
                 {c.name}

@@ -4,6 +4,7 @@ import {
   CopyValue,
   EmptyState,
   ErrorState,
+  errorText,
   LoadingRows,
   PageBody,
   PromptModal,
@@ -70,7 +71,7 @@ export const ProjectIdPage = () => {
       });
     },
     onError: (err: Error) =>
-      toast.error(err.message || "The collection was not created."),
+      toast.error(errorText(err, "The collection was not created.")),
   });
 
   const saveVersion = useMutation({
@@ -80,7 +81,7 @@ export const ProjectIdPage = () => {
       toast.success(`Version ${published.version} is live`);
     },
     onError: (err: Error) =>
-      toast.error(err.message || "Nothing was published. Try again."),
+      toast.error(errorText(err, "Nothing was published. Try again.")),
   });
 
   const rollback = useMutation({
@@ -90,7 +91,7 @@ export const ProjectIdPage = () => {
       toast.success(`Restored as version ${published.version}`);
     },
     onError: (err: Error) =>
-      toast.error(err.message || "The version was not restored. Try again."),
+      toast.error(errorText(err, "The version was not restored. Try again.")),
   });
 
   const add = can("editor") ? () => setIsAdding(true) : undefined;

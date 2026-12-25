@@ -2,15 +2,23 @@ import {
   Button,
   Card,
   CopyValue,
+  createdAt,
   DataTable,
   EmptyState,
   ErrorState,
+  errorText,
+  formatDateTime,
   LoadingRows,
   PageBody,
   SegmentedControl,
   toast,
 } from "@operonstudio/ui";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { getPageContentOptions } from "#/common/api/content-api";
@@ -22,6 +30,7 @@ import { useCan } from "#/modules/workspace/hooks";
 import { createProjectOptions, getProjectsOptions } from "./api";
 import type { Project } from "./interface";
 import { ProjectForm } from "./project-form";
+import { getCollectionsOptions } from "./projectId/api";
 import * as classes from "./style";
 
 const LAYOUT_KEY = "operon.projects.layout";
@@ -34,7 +43,7 @@ type Layout = (typeof LAYOUTS)[number]["value"];
 const OpenLink = ({ project }: { project: Project }) => (
   <Link
     to="/projects/$projectId"
-    params={{ projectId: project.id ?? "" }}
+    params={{ projectId: project.id }}
     data-operon-id="project-card-open"
     {...classes.linkStyle}
   >
@@ -45,7 +54,7 @@ const OpenLink = ({ project }: { project: Project }) => (
 const SettingsLink = ({ project }: { project: Project }) => (
   <Link
     to="/projects/$projectId/settings"
-    params={{ projectId: project.id ?? "" }}
+    params={{ projectId: project.id }}
     aria-label={`Settings of ${project.name}`}
     {...classes.quietLinkStyle}
   >
@@ -77,12 +86,18 @@ export const ProjectPage = () => {
       setIsCreating(false);
       toast.success(`Project "${project.name}" created`);
     },
-    onError: () => toast.error("The project was not created. Try again."),
+    onError: (err) =>
+      toast.error(errorText(err, "The project was not created. Try again.")),
   });
 
   const empty = copy?.content.emptyState;
   const EmptyIcon = resolveIcon(empty?.icon);
   const rows = projects.data ?? [];
+  // Two projects can share a name, so what is in each is part of telling them
+  // apart. The lists are the ones the project screens use, so this warms them.
+  const collections = useQueries({
+    queries: rows.map((project) => getCollectionsOptions(project.id)),
+  });
   const create = can("editor") ? () => setIsCreating(true) : undefined;
 
   return (
@@ -92,7 +107,7 @@ export const ProjectPage = () => {
       handlers={create && rows.length > 0 ? { create_project: create } : {}}
     >
       <PageBody
-        intro={copy?.page.subtitle}
+        intro="A project holds the content one site or app shows its visitors."
         tools={
           rows.length > 0 && (
             <SegmentedControl
@@ -134,7 +149,7 @@ export const ProjectPage = () => {
           <DataTable
             label="Projects"
             rows={rows}
-            rowKey={(project) => project.id ?? project.name}
+            rowKey={(project) => project.id}
             columns={[
               {
                 key: "name",
@@ -151,15 +166,28 @@ export const ProjectPage = () => {
                 ),
               },
               {
+                key: "collections",
+                header: "Collections",
+                width: "110px",
+                cell: (project) =>
+                  collections[rows.indexOf(project)]?.data?.length,
+              },
+              {
+                key: "created",
+                header: "Created",
+                width: "190px",
+                cell: (project) => formatDateTime(createdAt(project)),
+              },
+              {
                 key: "id",
                 header: "Project ID",
                 width: "130px",
                 cell: (project) => (
                   <CopyValue
-                    value={project.id ?? ""}
+                    value={project.id}
                     label={`the ID of ${project.name}`}
                   >
-                    {`…${(project.id ?? "").slice(-6)}`}
+                    {`…${project.id.slice(-6)}`}
                   </CopyValue>
                 ),
               },
@@ -182,12 +210,9 @@ export const ProjectPage = () => {
                     {project.description || "No description yet"}
                   </span>
                   <div {...classes.tileFootStyle}>
-                    <CopyValue
-                      value={project.id ?? ""}
-                      label={`the ID of ${project.name}`}
-                    >
-                      {`…${(project.id ?? "").slice(-6)}`}
-                    </CopyValue>
+                    <span {...classes.descriptionStyle}>
+                      Created {formatDateTime(createdAt(project))}
+                    </span>
                     <SettingsLink project={project} />
                   </div>
                 </div>

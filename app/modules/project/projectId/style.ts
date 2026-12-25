@@ -13,7 +13,6 @@ export const columnsStyle = css({
 export const paneStyle = css({
   flex: 1,
   minWidth: 0,
-  maxWidth: "1240px",
   padding: "24px 32px 64px",
   "@media (max-width: 860px)": {
     padding: "20px 16px 48px",

@@ -1,5 +1,6 @@
 import {
   Button,
+  distinctNames,
   EmptyState,
   ErrorState,
   Field,
@@ -7,12 +8,13 @@ import {
   LoadingRows,
   PageBody,
   Panel,
+  SegmentedControl,
   Select,
 } from "@operonstudio/ui";
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { getPageContentOptions } from "#/common/api/content-api";
 import { useActiveScope } from "#/common/use-active-scope";
+import { inWords } from "#/common/words";
 import { Page } from "#/components/page";
 import {
   type ContextVariable,
@@ -23,20 +25,19 @@ import {
   getCollectionOptions,
   getCollectionsOptions,
 } from "#/modules/project/projectId/api";
+import { ContentFields } from "#/modules/project/projectId/components/ContentFields";
 import { getSimulationOptions, type Simulation } from "./api";
 import { RuleTrace } from "./components/RuleTrace";
 import * as classes from "./style";
 
-const EXAMPLE: Record<string, string> = {
-  number: "10",
-  boolean: "true",
-  date: "2026-01-01T00:00:00Z",
-};
+const VIEWS = [
+  { value: "content", label: "Content" },
+  { value: "json", label: "JSON" },
+] as const;
 
 /** Ask what one visitor would receive, and which rule decided it. */
 export const FlowPage = () => {
   useActiveScope();
-  const { data: copy } = useQuery(getPageContentOptions("flow"));
   const projects = useQuery(getProjectsOptions());
   const variables = useQuery(getContextsOptions());
   const [projectChoice, setProjectChoice] = useState("");
@@ -47,6 +48,7 @@ export const FlowPage = () => {
   // A choice from the last workspace is not in this one, so it falls back.
   const project =
     projects.data?.find((p) => p.id === projectChoice) ?? projects.data?.[0];
+  const names = distinctNames(projects.data ?? []);
   const projectId = project?.id ?? "";
   const collections = useQuery(getCollectionsOptions(projectId));
   const collection =
@@ -91,7 +93,7 @@ export const FlowPage = () => {
 
   return (
     <Page copy="flow" crumbs={[{ label: "Simulator" }]}>
-      <PageBody intro={copy?.page.subtitle}>
+      <PageBody intro="Describe a visitor to see which content they would get, and why.">
         {projects.data?.length === 0 ? (
           <EmptyState
             title="No projects yet"
@@ -107,8 +109,8 @@ export const FlowPage = () => {
                     value={projectId}
                     onChange={(event) => setProjectChoice(event.target.value)}
                     options={(projects.data ?? []).map((p) => ({
-                      value: p.id ?? "",
-                      label: p.name,
+                      value: p.id,
+                      label: names[p.id] ?? p.name,
                     }))}
                   />
                 </Field>
@@ -176,27 +178,61 @@ function VariableInput({
 }) {
   const id = `visitor-${variable.id}`;
   return (
-    <Field label={variable.name} htmlFor={id}>
-      <Input
-        id={id}
-        value={value}
-        placeholder={EXAMPLE[variable.type] ?? "Not sent"}
-        onChange={(event) => onChange(event.target.value)}
-      />
+    <Field label={inWords(variable.name)} htmlFor={id}>
+      {variable.type === "boolean" ? (
+        <Select
+          id={id}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          options={[
+            { value: "", label: "Not known" },
+            { value: "true", label: "Yes" },
+            { value: "false", label: "No" },
+          ]}
+        />
+      ) : variable.type === "date" ? (
+        <Input
+          id={id}
+          type="date"
+          value={value.slice(0, 10)}
+          onChange={({ target }) =>
+            onChange(target.value && `${target.value}T00:00:00Z`)
+          }
+        />
+      ) : (
+        <Input
+          id={id}
+          type={variable.type === "number" ? "number" : "text"}
+          value={value}
+          placeholder="Not known"
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )}
     </Field>
   );
 }
 
 function Result({ result }: { result: Simulation }) {
+  const [view, setView] = useState<(typeof VIEWS)[number]["value"]>("content");
   const applied = result.decisions.find((decision) => decision.applied);
   return (
     <>
-      <Panel title="What they get">
+      <Panel
+        title="What they get"
+        action={
+          <SegmentedControl
+            label="Show the content as"
+            options={[...VIEWS]}
+            value={view}
+            onChange={setView}
+          />
+        }
+      >
         <p {...classes.answerStyle}>
           {result.outcome === "hidden"
-            ? `Nothing. "${applied?.label}" hides this content.`
+            ? `Nothing. The rule "${applied?.label}" hides this content.`
             : applied
-              ? `The ${result.variant} variant of version ${result.version}, because "${applied.label}" matched.`
+              ? `The "${result.variant}" variant of version ${result.version}, because the rule "${applied.label}" matched.`
               : `The default variant of version ${result.version}. No rule matched.`}
         </p>
         {result.fellBack && (
@@ -205,9 +241,15 @@ function Result({ result }: { result: Simulation }) {
             served. Edit the rule or add the variant back.
           </p>
         )}
-        <pre {...classes.payloadStyle}>
-          {JSON.stringify(result.data, null, 2)}
-        </pre>
+        {result.outcome === "hidden" ? null : view === "content" ? (
+          <div {...classes.contentStyle}>
+            <ContentFields data={result.data} />
+          </div>
+        ) : (
+          <pre {...classes.payloadStyle}>
+            {JSON.stringify(result.data, null, 2)}
+          </pre>
+        )}
       </Panel>
       <Panel title="Why they see this">
         <RuleTrace result={result} />

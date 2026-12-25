@@ -10,7 +10,7 @@ import { useState } from "react";
 import { getSimulationOptions } from "#/modules/flow/api";
 import { RuleTrace } from "#/modules/flow/components/RuleTrace";
 import type { Decision } from "../content-api";
-import { fieldName, listFields } from "./fields";
+import { ContentFields } from "./ContentFields";
 import * as classes from "./style";
 
 interface VisitorPreviewProps {
@@ -67,7 +67,10 @@ export const VisitorPreview = ({
           ) : (
             <>
               <div {...classes.previewCardStyle}>
-                <Payload data={simulation.data.data} />
+                <ContentFields
+                  data={simulation.data.data}
+                  limit={SHOWN_FIELDS}
+                />
               </div>
               <h2 {...classes.headingStyle}>Why they see this</h2>
               <RuleTrace result={simulation.data} />
@@ -78,28 +81,6 @@ export const VisitorPreview = ({
     </aside>
   );
 };
-
-function Payload({ data }: { data: Record<string, unknown> }) {
-  const fields = listFields(data).filter((field) => field.value !== "");
-  if (fields.length === 0) {
-    return <p {...classes.quietStyle}>This visitor receives nothing.</p>;
-  }
-  return (
-    <>
-      {fields.slice(0, SHOWN_FIELDS).map((field) => (
-        <div key={fieldName(field.path)} {...classes.previewItemStyle}>
-          <span {...classes.quietStyle}>{fieldName(field.path)}</span>
-          <span>{String(field.value)}</span>
-        </div>
-      ))}
-      {fields.length > SHOWN_FIELDS && (
-        <p {...classes.quietStyle}>
-          And {fields.length - SHOWN_FIELDS} more fields
-        </p>
-      )}
-    </>
-  );
-}
 
 /** A visitor who meets every condition of a rule. */
 function visitorFor(rule: Decision): Record<string, string> {

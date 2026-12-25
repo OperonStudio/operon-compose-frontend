@@ -30,7 +30,7 @@ export const getProjectOptions = (id: string) => {
 };
 
 export const createProjectOptions = mutationOptions({
-  mutationFn: async (project: Project) => {
+  mutationFn: async (project: Pick<Project, "name" | "description">) => {
     const { workspaceId, environmentId, hasEnvironment } = activeScope();
     if (!hasEnvironment) throw new Error("No active workspace or environment");
     // Tagging the project tells the platform which consoles it is set up for,

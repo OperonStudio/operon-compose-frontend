@@ -1,8 +1,8 @@
-import type { AppShellNavGroup } from "@operonstudio/ui";
+import { type AppShellNavGroup, distinctNames } from "@operonstudio/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useActiveScope } from "#/common/use-active-scope";
-import { getProjectOptions } from "./api";
+import { getProjectOptions, getProjectsOptions } from "./api";
 import { getCollectionsOptions } from "./projectId/api";
 
 /** One project with its collections, and the sidebar group that lists them. */
@@ -12,7 +12,11 @@ export function useProject(projectId: string) {
   const project = useQuery(getProjectOptions(projectId));
   const collections = useQuery(getCollectionsOptions(projectId));
 
-  const name = project.data?.name ?? "Project";
+  const projects = useQuery(getProjectsOptions());
+  const name =
+    distinctNames(projects.data ?? [])[projectId] ??
+    project.data?.name ??
+    "Project";
 
   const group = (activeCollectionId?: string): AppShellNavGroup => ({
     key: "project",

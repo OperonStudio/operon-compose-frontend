@@ -2,8 +2,11 @@ import { css } from "@morph-css/kit";
 
 export const tilesStyle = css({
   display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+  gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
   gap: "12px",
+  "@media (max-width: 860px)": {
+    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+  },
 });
 
 export const chartStyle = css({ padding: "12px 0 10px" });

@@ -3,6 +3,7 @@ import {
   ConfirmModal,
   CopyValue,
   ErrorState,
+  errorText,
   Field,
   Input,
   LoadingRows,
@@ -54,7 +55,7 @@ export const ProjectSettingsPage = () => {
 };
 
 function SettingsForm({ project }: { project: Project }) {
-  const id = project.id ?? "";
+  const id = project.id;
   const can = useCan();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -75,7 +76,8 @@ function SettingsForm({ project }: { project: Project }) {
       refresh();
       toast.success("Project saved");
     },
-    onError: () => toast.error("The project was not saved. Try again."),
+    onError: (err) =>
+      toast.error(errorText(err, "The project was not saved. Try again.")),
   });
 
   const remove = useMutation({
@@ -97,7 +99,7 @@ function SettingsForm({ project }: { project: Project }) {
     name.trim() === project.name && description === (project.description ?? "");
 
   return (
-    <>
+    <div {...classes.columnsStyle}>
       <Panel title="Details">
         <form onSubmit={save} {...classes.formStyle}>
           <Field label="Name" htmlFor="settings-name" required>
@@ -161,6 +163,6 @@ function SettingsForm({ project }: { project: Project }) {
         confirmPhrase={project.name}
         isDestructive
       />
-    </>
+    </div>
   );
 }

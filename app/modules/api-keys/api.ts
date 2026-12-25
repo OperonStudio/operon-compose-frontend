@@ -32,15 +32,18 @@ export interface RegenerateKeyResult {
   createdAt: string;
 }
 
-export const getApiKeysOptions = () => {
-  const { workspaceId, environmentId, hasEnvironment } = activeScope();
+/** Every project of the workspace with its keys in one environment. */
+export const getApiKeysOptions = (
+  environmentId = activeScope().environmentId,
+) => {
+  const { workspaceId } = activeScope();
   return queryOptions({
     queryKey: queryKeys.apiKeys(workspaceId, environmentId),
     queryFn: async () =>
       await operonApiClient.get<ProjectWithKeys[]>(
         `${Endpoints.composeEndpoints.API_KEYS(workspaceId)}?environment=${encodeURIComponent(environmentId)}`,
       ),
-    enabled: hasEnvironment,
+    enabled: Boolean(workspaceId && environmentId),
     staleTime: 60_000,
   });
 };

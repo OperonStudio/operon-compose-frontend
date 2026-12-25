@@ -4,9 +4,10 @@ import {
   ConfirmModal,
   CopyValue,
   DataTable,
+  distinctNames,
   EmptyState,
   ErrorState,
-  formatDate,
+  formatDateTime,
   LoadingRows,
   Modal,
   PageBody,
@@ -14,7 +15,6 @@ import {
 } from "@operonstudio/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { getPageContentOptions } from "#/common/api/content-api";
 import { useActiveScope } from "#/common/use-active-scope";
 import { Page } from "#/components/page";
 import { useActiveEnvironment, useCan } from "#/modules/workspace/hooks";
@@ -38,7 +38,6 @@ export const ApiKeysPage = () => {
   const queryClient = useQueryClient();
   const { activeEnvironment } = useActiveEnvironment();
   const projects = useQuery(getApiKeysOptions());
-  const { data: copy } = useQuery(getPageContentOptions("api-keys"));
   const [revoking, setRevoking] = useState<KeyRow | null>(null);
   const [revealed, setRevealed] = useState<RegenerateKeyResult | null>(null);
   const place = activeEnvironment?.name ?? "this environment";
@@ -62,6 +61,7 @@ export const ApiKeysPage = () => {
     onError: () => toast.error("The key was not revoked. Try again."),
   });
 
+  const names = distinctNames(projects.data ?? []);
   // One row per key. A project holds two while a new one is rolled out, and
   // each needs its own Revoke.
   const rows = (projects.data ?? []).flatMap((project): KeyRow[] =>
@@ -72,7 +72,7 @@ export const ApiKeysPage = () => {
 
   return (
     <Page copy="api-keys" crumbs={[{ label: "API keys" }]}>
-      <PageBody intro={copy?.page.subtitle}>
+      <PageBody intro="Your site sends one of these keys to fetch what a project publishes in this environment.">
         {projects.isError ? (
           <ErrorState
             title="The keys did not load"
@@ -94,7 +94,7 @@ export const ApiKeysPage = () => {
               {
                 key: "project",
                 header: "Project",
-                cell: ({ project }) => project.name,
+                cell: ({ project }) => names[project.id],
               },
               {
                 key: "key",
@@ -111,7 +111,7 @@ export const ApiKeysPage = () => {
               {
                 key: "created",
                 header: "Created",
-                cell: ({ key }) => key && formatDate(key.createdAt),
+                cell: ({ key }) => key && formatDateTime(key.createdAt),
               },
               {
                 key: "actions",
@@ -182,7 +182,8 @@ export const ApiKeysPage = () => {
         {revealed && (
           <div {...classes.revealStyle}>
             <Alert variant="warning">
-              This is the only time the key is shown.
+              This is the only time the key is shown. An older key keeps working
+              until you revoke it.
             </Alert>
             <CopyValue value={revealed.plaintextValue} label="key" />
           </div>

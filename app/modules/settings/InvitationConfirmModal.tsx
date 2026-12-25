@@ -1,5 +1,5 @@
 import { useAuth } from "@operonstudio/auth";
-import { Button, LoadingRows, Modal, toast } from "@operonstudio/ui";
+import { Button, errorText, LoadingRows, Modal, toast } from "@operonstudio/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { queryKeys } from "#/common/api/query-keys";
@@ -60,7 +60,7 @@ export function InvitationConfirmModal({
       handleDismiss();
     },
     onError: (err: Error) => {
-      toast.error(err.message || "Failed to accept invitation.");
+      toast.error(errorText(err, "Failed to accept invitation."));
     },
   });
 

@@ -7,9 +7,7 @@ import {
   Panel,
   StatTile,
 } from "@operonstudio/ui";
-import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { getPageContentOptions } from "#/common/api/content-api";
 import { DELIVERY_BASE_URL } from "#/common/consoles";
 import { Page } from "#/components/page";
 import { useDashboard } from "./hooks";
@@ -22,13 +20,12 @@ const SNIPPET = `curl ${DELIVERY_BASE_URL}/api/content/<project>/<collection> \\
 export const DashboardPage = () => {
   const navigate = useNavigate();
   const { usage, daily, isPending, isError, refetch } = useDashboard();
-  const { data: copy } = useQuery(getPageContentOptions("dashboard"));
 
   const week = daily.reduce((sum, point) => sum + point.count, 0);
 
   return (
     <Page copy="dashboard" crumbs={[{ label: "Usage" }]}>
-      <PageBody intro={copy?.page.subtitle}>
+      <PageBody intro="How often your sites fetched content, and what this workspace holds.">
         {isError ? (
           <ErrorState title="Usage did not load" onRetry={refetch} />
         ) : isPending || !usage ? (
@@ -44,16 +41,19 @@ export const DashboardPage = () => {
               <StatTile
                 label="Projects"
                 value={usage.projects.toLocaleString()}
+                footer="Holding content"
                 onClick={() => navigate({ to: "/projects" })}
               />
               <StatTile
                 label="Collections"
                 value={usage.collections.toLocaleString()}
+                footer="In all projects"
                 onClick={() => navigate({ to: "/projects" })}
               />
               <StatTile
                 label="API keys"
                 value={usage.apiKeys.toLocaleString()}
+                footer="In all environments"
                 onClick={() => navigate({ to: "/api-keys" })}
               />
             </div>

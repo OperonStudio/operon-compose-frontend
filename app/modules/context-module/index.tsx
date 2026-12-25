@@ -4,6 +4,7 @@ import {
   DataTable,
   EmptyState,
   ErrorState,
+  errorText,
   Field,
   Input,
   LoadingRows,
@@ -64,7 +65,7 @@ export const ContextPage = () => {
     setEditing(null);
   };
   const onError = (err: Error) =>
-    toast.error(err.message || "The variable was not saved. Try again.");
+    toast.error(errorText(err, "The variable was not saved. Try again."));
 
   const create = useMutation({ ...createContextOptions, onSuccess, onError });
   const update = useMutation({ ...updateContextOptions, onSuccess, onError });
@@ -83,7 +84,7 @@ export const ContextPage = () => {
       crumbs={[{ label: "Context" }]}
       handlers={add && rows.length > 0 ? { create_context: add } : {}}
     >
-      <PageBody intro={copy?.page.subtitle}>
+      <PageBody intro="What your site can say about a visitor, such as their country or plan, so rules can match on it.">
         {variables.isError ? (
           <ErrorState
             title="The variables did not load"

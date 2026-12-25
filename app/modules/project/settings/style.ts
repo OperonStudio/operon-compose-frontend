@@ -1,10 +1,19 @@
 import { css } from "@morph-css/kit";
 
+export const columnsStyle = css({
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr) 340px",
+  alignItems: "start",
+  gap: "16px",
+  "@media (max-width: 1180px)": {
+    gridTemplateColumns: "minmax(0, 1fr)",
+  },
+});
+
 export const formStyle = css({
   display: "flex",
   flexDirection: "column",
   gap: "16px",
-  maxWidth: "520px",
   paddingBottom: "10px",
 });
 

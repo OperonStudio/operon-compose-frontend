@@ -3,22 +3,30 @@ import {
   Button,
   ConfirmModal,
   CopyValue,
+  createdAt,
   DataTable,
   EmptyState,
   ErrorState,
+  errorText,
   Field,
+  formatDateTime,
   Input,
   LoadingRows,
   Modal,
   PageBody,
   toast,
 } from "@operonstudio/ui";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { getPageContentOptions } from "#/common/api/content-api";
 import { queryKeys } from "#/common/api/query-keys";
 import { useActiveScope } from "#/common/use-active-scope";
 import { Page } from "#/components/page";
+import { getApiKeysOptions } from "#/modules/api-keys/api";
 import { useCan } from "#/modules/workspace/hooks";
 import {
   createEnvironmentOptions,
@@ -33,7 +41,6 @@ export const EnvironmentsPage = () => {
   const can = useCan();
   const queryClient = useQueryClient();
   const environments = useQuery(getEnvironmentsOptions());
-  const { data: copy } = useQuery(getPageContentOptions("environments"));
   const [editing, setEditing] = useState<Environment | "new" | null>(null);
   const [deleting, setDeleting] = useState<Environment | null>(null);
 
@@ -46,8 +53,8 @@ export const EnvironmentsPage = () => {
     setEditing(null);
     toast.success("Environment saved");
   };
-  const onError = () =>
-    toast.error("The environment was not saved. Try again.");
+  const onError = (err: Error) =>
+    toast.error(errorText(err, "The environment was not saved. Try again."));
 
   const create = useMutation({
     ...createEnvironmentOptions,
@@ -66,6 +73,9 @@ export const EnvironmentsPage = () => {
   });
 
   const rows = environments.data ?? [];
+  const keys = useQueries({
+    queries: rows.map((environment) => getApiKeysOptions(environment.id)),
+  });
   const add = can("editor") ? () => setEditing("new") : undefined;
 
   return (
@@ -74,7 +84,7 @@ export const EnvironmentsPage = () => {
       crumbs={[{ label: "Environments" }]}
       handlers={add ? { create_env: add } : {}}
     >
-      <PageBody intro={copy?.page.subtitle}>
+      <PageBody intro="Each environment keeps its own published content, rules and keys.">
         {environments.isError ? (
           <ErrorState
             title="Environments did not load"
@@ -104,6 +114,20 @@ export const EnvironmentsPage = () => {
                     )}
                   </span>
                 ),
+              },
+              {
+                key: "keys",
+                header: "API keys",
+                cell: (environment) =>
+                  keys[rows.indexOf(environment)]?.data?.reduce(
+                    (sum, project) => sum + (project.keys?.length ?? 0),
+                    0,
+                  ),
+              },
+              {
+                key: "created",
+                header: "Created",
+                cell: (environment) => formatDateTime(createdAt(environment)),
               },
               {
                 key: "id",

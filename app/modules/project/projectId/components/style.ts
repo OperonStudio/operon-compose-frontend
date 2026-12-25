@@ -127,6 +127,15 @@ export const previewItemStyle = css({
   overflowWrap: "anywhere",
 });
 
+export const contentFieldsStyle = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "10px",
+  margin: 0,
+});
+
+export const contentValueStyle = css({ margin: 0, whiteSpace: "pre-line" });
+
 export const headingStyle = css({
   margin: 0,
   fontSize: "var(--operon-font-size-md)",
@@ -186,7 +195,6 @@ export const promoteStyle = css({
   display: "flex",
   flexDirection: "column",
   gap: "20px",
-  maxWidth: "820px",
 });
 
 export const promoteHeadStyle = css({

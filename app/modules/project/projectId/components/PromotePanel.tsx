@@ -3,6 +3,7 @@ import {
   ConfirmModal,
   EmptyState,
   ErrorState,
+  errorText,
   Field,
   LoadingRows,
   Select,
@@ -52,7 +53,7 @@ export const PromotePanel = ({
       toast.success(`${target?.name} is now on version ${published.version}`);
     },
     onError: (err: Error) =>
-      toast.error(err.message || "Nothing was promoted. Try again."),
+      toast.error(errorText(err, "Nothing was promoted. Try again.")),
   });
 
   if (targets.length === 0) {

@@ -10,20 +10,16 @@ import {
 } from "@operonstudio/ui";
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
+import { OPERATOR_WORDS } from "#/common/words";
 import { getContextsOptions } from "#/modules/context-module/api";
 import { DEFAULT_VARIANT } from "#/modules/project/projectId/content-api";
 import * as classes from "./style";
 import type { Condition, Decision, OperatorType, OutcomeType } from "./types";
 
-const OPERATORS: { value: OperatorType; label: string }[] = [
-  { value: "=", label: "is" },
-  { value: "!=", label: "is not" },
-  { value: "contains", label: "contains" },
-  { value: ">", label: "is more than" },
-  { value: "<", label: "is less than" },
-  { value: ">=", label: "is at least" },
-  { value: "<=", label: "is at most" },
-];
+const OPERATORS = Object.entries(OPERATOR_WORDS).map(([value, label]) => ({
+  value,
+  label,
+}));
 
 interface RuleFormProps {
   /** Null starts a new rule. */

@@ -40,8 +40,7 @@ export const traceNameStyle = css({ display: "block" });
 
 export const traceWhyStyle = css({
   display: "block",
-  fontFamily: "var(--operon-typography-mono)",
-  fontSize: "var(--operon-font-size-xs)",
+  fontSize: "var(--operon-font-size-sm)",
   color: "var(--operon-color-text-muted)",
 });
 

@@ -4,6 +4,7 @@ import {
   Card,
   EmptyState,
   ErrorState,
+  formatDateTime,
   LoadingRows,
 } from "@operonstudio/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -138,9 +139,7 @@ const plural = (count: number, noun: string) =>
   `${count} ${noun}${count === 1 ? "" : "s"}`;
 
 function describe(entry: VersionSummary): string {
-  const parts = [
-    `${author(entry)}, ${new Date(entry.createdAt).toLocaleString()}`,
-  ];
+  const parts = [`${author(entry)}, ${formatDateTime(entry.createdAt)}`];
   if (entry.sourceVersion) parts.push(`from version ${entry.sourceVersion}`);
   if (entry.ruleCount > 0) parts.push(plural(entry.ruleCount, "rule"));
   if (entry.variantKeys.length > 1) {

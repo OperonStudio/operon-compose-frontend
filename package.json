@@ -21,7 +21,7 @@
     "@operonstudio/auth": "^1.0.4",
     "@operonstudio/icons": "^1.0.21",
     "@operonstudio/request": "^1.0.7",
-    "@operonstudio/ui": "^1.0.27",
+    "@operonstudio/ui": "^1.0.28",
     "@tanstack/react-devtools": "latest",
     "@tanstack/react-query": "latest",
     "@tanstack/react-query-devtools": "latest",

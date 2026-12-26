@@ -5,6 +5,8 @@ import { operonApiClient } from "#/libs/apiClient";
 
 export interface ApiKey {
   id: string;
+  /** Set for a secret key, which sends events and reads no content. */
+  kind?: "server";
   name: string;
   environment: string;
   prefix: string;

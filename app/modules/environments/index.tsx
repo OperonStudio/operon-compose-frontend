@@ -192,7 +192,7 @@ export const EnvironmentsPage = () => {
         onClose={() => setDeleting(null)}
         onConfirm={() => deleting && remove.mutate(deleting.id)}
         title={`Delete ${deleting?.name}?`}
-        message="Everything published in it stops being served, and its API keys stop working. This cannot be undone."
+        message="Its content, trackers and events are deleted in every project, and its API keys stop working. This cannot be undone."
         confirmText="Delete environment"
         confirmPhrase={deleting?.name}
         isDestructive

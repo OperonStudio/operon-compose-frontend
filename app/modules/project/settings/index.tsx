@@ -216,12 +216,13 @@ function SettingsForm({ project }: { project: Project }) {
 
       <AllowedSites project={project} />
 
-      {can("editor") && (
+      {can("owner") && (
         <Panel title="Delete this project">
           <div {...classes.dangerStyle}>
             <p {...classes.dangerTextStyle}>
-              Its collections, rules and API keys stop working for every visitor
-              straight away. This cannot be undone.
+              Its content, rules, trackers and events are deleted, in every
+              environment, and its API keys stop working straight away. This
+              cannot be undone.
             </p>
             <Button
               variant="outline"

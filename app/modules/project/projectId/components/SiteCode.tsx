@@ -47,7 +47,9 @@ init({
   project: ${JSON.stringify(project)},${contentUrl}
 });
 
-const content = await getContent(${JSON.stringify(collection)}${values});`;
+// The words you ship, for a first visit while Operon does not answer.
+const fallback = {};
+const content = await getContent(${JSON.stringify(collection)}${values}).catch(() => fallback);`;
 
   const fetchCode = `const response = await fetch(
   "${deliveryAddress(project, collection)}${query}",

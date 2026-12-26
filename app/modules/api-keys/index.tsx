@@ -68,11 +68,10 @@ export const ApiKeysPage = () => {
   const names = distinctNames(projects.data ?? []);
   // One row per key. A project holds two while a new one is rolled out, and
   // each needs its own Revoke.
-  const rows = (projects.data ?? []).flatMap((project): KeyRow[] =>
-    project.keys?.length
-      ? project.keys.map((key) => ({ project, key }))
-      : [{ project }],
-  );
+  const rows = (projects.data ?? []).flatMap((project): KeyRow[] => {
+    const keys = (project.keys ?? []).filter((key) => !key.kind);
+    return keys.length ? keys.map((key) => ({ project, key })) : [{ project }];
+  });
 
   return (
     <Page copy="api-keys" crumbs={[{ label: "API keys" }]}>

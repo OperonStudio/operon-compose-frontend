@@ -216,7 +216,7 @@ function SettingsForm({ project }: { project: Project }) {
 
       <AllowedSites project={project} />
 
-      {can("editor") && (
+      {can("owner") && (
         <Panel title="Delete this project">
           <div {...classes.dangerStyle}>
             <p {...classes.dangerTextStyle}>

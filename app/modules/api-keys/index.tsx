@@ -7,10 +7,12 @@ import {
   distinctNames,
   EmptyState,
   ErrorState,
+  errorText,
   formatDateTime,
   LoadingRows,
   Modal,
   PageBody,
+  PromptModal,
   toast,
 } from "@operonstudio/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -38,6 +40,7 @@ export const ApiKeysPage = () => {
   const queryClient = useQueryClient();
   const { activeEnvironment } = useActiveEnvironment();
   const projects = useQuery(getApiKeysOptions());
+  const [naming, setNaming] = useState<KeyRow["project"] | null>(null);
   const [revoking, setRevoking] = useState<KeyRow | null>(null);
   const [revealed, setRevealed] = useState<RegenerateKeyResult | null>(null);
   const place = activeEnvironment?.name ?? "this environment";
@@ -50,7 +53,8 @@ export const ApiKeysPage = () => {
       refresh();
       setRevealed(key);
     },
-    onError: () => toast.error("The key was not made. Try again."),
+    onError: (err) =>
+      toast.error(errorText(err, "The key was not made. Try again.")),
   });
   const revoke = useMutation({
     ...revokeApiKeyOptions,
@@ -97,6 +101,13 @@ export const ApiKeysPage = () => {
                 cell: ({ project }) => names[project.id],
               },
               {
+                key: "name",
+                header: "Name",
+                cell: ({ key }) =>
+                  key &&
+                  (key.name || <span {...classes.noneStyle}>No name</span>),
+              },
+              {
                 key: "key",
                 header: `Key in ${place}`,
                 cell: ({ key }) =>
@@ -125,13 +136,7 @@ export const ApiKeysPage = () => {
                         size="sm"
                         disabled={!activeEnvironment || create.isPending}
                         aria-label={`Create a key for ${row.project.name}`}
-                        onClick={() =>
-                          activeEnvironment &&
-                          create.mutate({
-                            projectId: row.project.id,
-                            req: { environmentId: activeEnvironment.id },
-                          })
-                        }
+                        onClick={() => setNaming(row.project)}
                       >
                         New key
                       </Button>
@@ -153,6 +158,22 @@ export const ApiKeysPage = () => {
         )}
       </PageBody>
 
+      <PromptModal
+        isOpen={naming !== null}
+        onClose={() => setNaming(null)}
+        onSubmit={(name) =>
+          naming &&
+          activeEnvironment &&
+          create.mutate({
+            projectId: naming.id,
+            req: { environmentId: activeEnvironment.id, name: name.trim() },
+          })
+        }
+        title={`New key for ${naming?.name} in ${place}`}
+        message="Name it after where it will be used, so you know which one to revoke later."
+        placeholder="Website"
+        submitText="Create key"
+      />
       <ConfirmModal
         isOpen={revoking !== null}
         onClose={() => setRevoking(null)}

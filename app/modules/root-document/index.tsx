@@ -9,7 +9,7 @@ import { TanStackDevtools } from "@tanstack/react-devtools";
 import { HeadContent, Scripts } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { useEffect, useState } from "react";
-import { HOMEPAGE_URL } from "#/common/consoles";
+import { CONSOLE_URLS, HOMEPAGE_URL } from "#/common/consoles";
 import { OnboardingGate } from "#/modules/onboarding";
 import TanStackQueryDevtools from "@/integrations/tanstack-query/devtools";
 
@@ -26,7 +26,12 @@ import TanStackQueryDevtools from "@/integrations/tanstack-query/devtools";
  * someone reorders the markup.
  */
 type OperonGlobal = {
-  init(config: { uniqueId: string; apiKey: string; baseUrl: string }): void;
+  init(config: {
+    uniqueId: string;
+    apiKey: string;
+    baseUrl: string;
+    editorOrigin: string;
+  }): void;
   setContext(values: Record<string, unknown>): void;
 };
 
@@ -69,6 +74,7 @@ function loadOperon(): Promise<void> {
         uniqueId: "data-operon-id",
         apiKey: API_KEY,
         baseUrl: ANALYTICS_BASE_URL,
+        editorOrigin: CONSOLE_URLS.analytics,
       });
       resolve();
     };

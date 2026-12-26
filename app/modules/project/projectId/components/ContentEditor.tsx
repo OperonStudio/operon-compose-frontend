@@ -7,10 +7,11 @@ import {
   Input,
   PromptModal,
   SegmentedControl,
+  Select,
   Textarea,
   toast,
 } from "@operonstudio/ui";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import {
   DEFAULT_VARIANT,
   type Decision,
@@ -62,9 +63,7 @@ export const ContentEditor = ({
   const active = drafts.find((v) => v.key === activeKey) ?? drafts[0];
   const fields = listFields(active?.data);
 
-  const [view, setView] = useState<"fields" | "json">(
-    fields.length > 0 ? "fields" : "json",
-  );
+  const [view, setView] = useState<"fields" | "json">("fields");
   const [text, setText] = useState(() => toText(active));
   const [isAdding, setIsAdding] = useState(false);
 
@@ -98,6 +97,15 @@ export const ContentEditor = ({
           : v,
       ),
     );
+
+  const addField = (name: string, value: FieldValue) => {
+    if (Object.hasOwn(active.data, name)) {
+      toast.error(`There is already a field called "${name}"`);
+      return false;
+    }
+    change({ path: [name], value }, value);
+    return true;
+  };
 
   const addVariant = (name: string) => {
     const key = name.trim();
@@ -190,19 +198,24 @@ export const ContentEditor = ({
             spellCheck={false}
             className={classes.jsonStyle.className}
           />
-        ) : fields.length === 0 ? (
-          <p {...classes.quietStyle}>
-            This variant is empty. Switch to JSON to add its first fields.
-          </p>
         ) : (
-          fields.map((field) => (
-            <FieldInput
-              key={fieldName(field.path)}
-              field={field}
-              disabled={!canEdit}
-              onChange={(value) => change(field, value)}
-            />
-          ))
+          <>
+            {fields.length === 0 && (
+              <p {...classes.quietStyle}>
+                This variant is empty.
+                {canEdit && " Add its first field, such as a title."}
+              </p>
+            )}
+            {fields.map((field) => (
+              <FieldInput
+                key={fieldName(field.path)}
+                field={field}
+                disabled={!canEdit}
+                onChange={(value) => change(field, value)}
+              />
+            ))}
+            {canEdit && <NewField onAdd={addField} />}
+          </>
         )}
 
         {canEdit && (
@@ -238,6 +251,61 @@ export const ContentEditor = ({
     </div>
   );
 };
+
+const FIELD_TYPES = [
+  { value: "text", label: "Text" },
+  { value: "number", label: "Number" },
+  { value: "yesno", label: "Yes or no" },
+];
+const EMPTY_VALUES: Record<string, FieldValue> = {
+  text: "",
+  number: 0,
+  yesno: false,
+};
+
+function NewField({
+  onAdd,
+}: {
+  onAdd: (name: string, value: FieldValue) => boolean;
+}) {
+  const [name, setName] = useState("");
+  const [type, setType] = useState("text");
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (onAdd(name.trim(), EMPTY_VALUES[type])) setName("");
+  };
+
+  return (
+    <form onSubmit={submit} {...classes.newFieldStyle}>
+      <Field label="New field" htmlFor="new-field-name">
+        <Input
+          id="new-field-name"
+          value={name}
+          placeholder="title"
+          autoComplete="off"
+          onChange={(event) => setName(event.target.value)}
+        />
+      </Field>
+      <Field label="Type" htmlFor="new-field-type">
+        <Select
+          id="new-field-type"
+          value={type}
+          options={FIELD_TYPES}
+          onChange={(event) => setType(event.target.value)}
+        />
+      </Field>
+      <Button
+        type="submit"
+        variant="outline"
+        startIcon={<Plus size={14} />}
+        disabled={!name.trim()}
+      >
+        Add field
+      </Button>
+    </form>
+  );
+}
 
 function FieldInput({
   field,

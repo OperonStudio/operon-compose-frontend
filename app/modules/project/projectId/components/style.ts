@@ -65,6 +65,13 @@ export const fieldsHeadStyle = css({
   gap: "8px",
 });
 
+export const newFieldStyle = css({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "flex-end",
+  gap: "8px",
+});
+
 export const jsonStyle = css({
   "&&": {
     minHeight: "360px",
@@ -83,6 +90,8 @@ export const footStyle = css({
   paddingTop: "16px",
   borderTop: "1px solid var(--operon-color-border)",
 });
+
+export const linkStyle = css({ color: "inherit" });
 
 export const quietStyle = css({
   margin: 0,

@@ -16,7 +16,7 @@ import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { getActiveScope } from "#/common/active-scope";
 import { queryKeys } from "#/common/api/query-keys";
-import { DELIVERY_BASE_URL } from "#/common/consoles";
+import { deliveryAddress } from "#/common/consoles";
 import { Page } from "#/components/page";
 import { RulesPanel } from "#/modules/rule-engine/collection";
 import { useActiveEnvironment, useCan } from "#/modules/workspace/hooks";
@@ -25,6 +25,7 @@ import { createCollectionOptions, getCollectionOptions } from "./api";
 import { ContentEditor } from "./components/ContentEditor";
 import { HistoryPanel } from "./components/HistoryPanel";
 import { PromotePanel } from "./components/PromotePanel";
+import { SiteCode } from "./components/SiteCode";
 import { VisitorPreview } from "./components/VisitorPreview";
 import {
   getVersionsOptions,
@@ -42,7 +43,7 @@ export const ProjectIdPage = () => {
   const queryClient = useQueryClient();
   const can = useCan();
   const { environments, activeEnvironment } = useActiveEnvironment();
-  const { name, collections, group } = useProject(projectId);
+  const { project, name, collections, group } = useProject(projectId);
   const [isAdding, setIsAdding] = useState(false);
 
   const selected =
@@ -99,7 +100,10 @@ export const ProjectIdPage = () => {
 
   // The key is never in this address. It selects the environment, and a secret
   // in a URL ends up in browser history, proxy logs and referrer headers.
-  const deliveryUrl = `${DELIVERY_BASE_URL}/api/content/${projectId}/${collectionId}`;
+  const address =
+    project.data && selected
+      ? deliveryAddress(project.data.name, selected.name)
+      : "";
 
   const body = () => {
     if (collections.isError || view.isError) {
@@ -203,6 +207,18 @@ export const ProjectIdPage = () => {
               </div>
             ),
           },
+          {
+            label: "Show this on your site",
+            content: (
+              <div {...classes.paneStyle}>
+                <SiteCode
+                  address={address}
+                  environment={activeEnvironment?.name ?? "this environment"}
+                  rules={view.data.ruleEngine.decisions}
+                />
+              </div>
+            ),
+          },
         ]}
       />
     );
@@ -233,10 +249,15 @@ export const ProjectIdPage = () => {
       }
       actions={
         <>
-          {selected && (
-            <CopyValue value={deliveryUrl} label="delivery address">
-              {null}
-            </CopyValue>
+          {address && (
+            <>
+              <CopyValue value={address} label="delivery address">
+                {null}
+              </CopyValue>
+              <CopyValue value={collectionId} label="collection ID">
+                ID
+              </CopyValue>
+            </>
           )}
           {add && selected && (
             <Button variant="outline" size="sm" onClick={add}>

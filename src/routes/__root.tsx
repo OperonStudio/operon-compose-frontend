@@ -19,6 +19,9 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         name: "viewport",
         content: "width=device-width, initial-scale=1",
       },
+      // Everything here is behind sign-in. robots.txt lets crawlers in, or they
+      // would never see this.
+      { name: "robots", content: "noindex" },
       {
         title: "Operon Compose",
       },

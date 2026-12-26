@@ -56,7 +56,7 @@ export const ProjectSettingsPage = () => {
 
 /** Which addresses the visual editor and event ingestion accept. */
 function AllowedSites({ project }: { project: Project }) {
-  const canEdit = useCan()("editor");
+  const canEdit = useCan()("owner");
   const queryClient = useQueryClient();
   const saved = (project.allowedOrigins ?? []).join("\n");
   const [text, setText] = useState(saved);
@@ -91,6 +91,7 @@ function AllowedSites({ project }: { project: Project }) {
           The visual editor opens these addresses only, and Analytics accepts
           events from these only. Leave the list empty to allow any site. Once
           it has an address, localhost works in Development and nowhere else.
+          {!canEdit && " Only an owner of the workspace can change it."}
         </p>
         <Field
           label="Site addresses"

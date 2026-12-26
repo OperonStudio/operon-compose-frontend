@@ -20,7 +20,7 @@
     "@morph-css/kit": "^0.4.9",
     "@operonstudio/auth": "^1.0.4",
     "@operonstudio/icons": "^1.0.21",
-    "@operonstudio/request": "^1.0.6",
+    "@operonstudio/request": "^1.0.7",
     "@operonstudio/ui": "^1.0.25",
     "@tanstack/react-devtools": "latest",
     "@tanstack/react-query": "latest",

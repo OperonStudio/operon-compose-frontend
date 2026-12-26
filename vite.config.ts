@@ -44,14 +44,12 @@ const PRODUCTION_ORIGINS = {
   platform: "https://operon-homepage-backend.onrender.com",
   compose: "https://operon-compose-backend.onrender.com",
   analytics: "https://operon-analytics-backend.onrender.com",
-  codeblocks: "https://operon-codeblocks-backend.onrender.com",
 };
 
 const LOCAL_ORIGINS = {
   platform: "http://localhost:8081",
   compose: "http://localhost:8080",
   analytics: "http://localhost:8083",
-  codeblocks: "http://localhost:8084",
 };
 
 /**

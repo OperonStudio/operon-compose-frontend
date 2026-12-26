@@ -32,15 +32,18 @@ export interface RegenerateKeyResult {
   createdAt: string;
 }
 
-export const getApiKeysOptions = () => {
-  const { workspaceId, environmentId, hasEnvironment } = activeScope();
+/** Every project of the workspace with its keys in one environment. */
+export const getApiKeysOptions = (
+  environmentId = activeScope().environmentId,
+) => {
+  const { workspaceId } = activeScope();
   return queryOptions({
     queryKey: queryKeys.apiKeys(workspaceId, environmentId),
     queryFn: async () =>
       await operonApiClient.get<ProjectWithKeys[]>(
         `${Endpoints.composeEndpoints.API_KEYS(workspaceId)}?environment=${encodeURIComponent(environmentId)}`,
       ),
-    enabled: hasEnvironment,
+    enabled: Boolean(workspaceId && environmentId),
     staleTime: 60_000,
   });
 };
@@ -58,6 +61,22 @@ export const regenerateApiKeyOptions = mutationOptions({
     return await operonApiClient.post<RegenerateKeyResult>(
       `${Endpoints.composeEndpoints.API_KEYS(workspaceId, projectId)}?environment=${encodeURIComponent(req.environmentId)}`,
       {},
+    );
+  },
+});
+
+export const revokeApiKeyOptions = mutationOptions({
+  mutationFn: async ({
+    projectId,
+    keyId,
+  }: {
+    projectId: string;
+    keyId: string;
+  }) => {
+    const { workspaceId, hasWorkspace } = activeScope();
+    if (!hasWorkspace) throw new Error("No active workspace");
+    return await operonApiClient.delete(
+      `${Endpoints.composeEndpoints.API_KEYS(workspaceId, projectId)}/${keyId}`,
     );
   },
 });

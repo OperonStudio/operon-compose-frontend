@@ -16,8 +16,21 @@ export const getProjectsOptions = () => {
   });
 };
 
+/** One project by id, whichever products it is switched on for. */
+export const getProjectOptions = (id: string) => {
+  const { workspaceId, environmentId, hasEnvironment } = activeScope();
+  return queryOptions({
+    queryKey: [...queryKeys.projects(workspaceId, environmentId), id],
+    queryFn: async () =>
+      await operonApiClient.get<Project>(
+        Endpoints.composeEndpoints.PROJECTS(workspaceId, environmentId, id),
+      ),
+    enabled: hasEnvironment,
+  });
+};
+
 export const createProjectOptions = mutationOptions({
-  mutationFn: async (project: Project) => {
+  mutationFn: async (project: Pick<Project, "name" | "description">) => {
     const { workspaceId, environmentId, hasEnvironment } = activeScope();
     if (!hasEnvironment) throw new Error("No active workspace or environment");
     // Tagging the project tells the platform which consoles it is set up for,

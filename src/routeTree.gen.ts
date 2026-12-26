@@ -20,6 +20,7 @@ import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
 import { Route as RuleEngineIndexRouteImport } from './routes/rule-engine/index'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 import { Route as ProjectsProjectIdIndexRouteImport } from './routes/projects/$projectId/index'
+import { Route as ProjectsProjectIdSettingsRouteImport } from './routes/projects/$projectId/settings'
 import { Route as RuleEngineProjectIdIndexRouteImport } from './routes/rule-engine/$projectId/index'
 import { Route as RuleEngineProjectIdCollectionIdRouteImport } from './routes/rule-engine/$projectId/$collectionId'
 
@@ -78,6 +79,12 @@ const ProjectsProjectIdIndexRoute = ProjectsProjectIdIndexRouteImport.update({
   path: '/projects/$projectId/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProjectsProjectIdSettingsRoute =
+  ProjectsProjectIdSettingsRouteImport.update({
+    id: '/projects/$projectId/settings',
+    path: '/projects/$projectId/settings',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const RuleEngineProjectIdIndexRoute =
   RuleEngineProjectIdIndexRouteImport.update({
     id: '/$projectId/',
@@ -102,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/projects/': typeof ProjectsIndexRoute
   '/rule-engine/': typeof RuleEngineIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/projects/$projectId/settings': typeof ProjectsProjectIdSettingsRoute
   '/rule-engine/$projectId/$collectionId': typeof RuleEngineProjectIdCollectionIdRoute
   '/projects/$projectId/': typeof ProjectsProjectIdIndexRoute
   '/rule-engine/$projectId/': typeof RuleEngineProjectIdIndexRoute
@@ -116,6 +124,7 @@ export interface FileRoutesByTo {
   '/projects': typeof ProjectsIndexRoute
   '/rule-engine': typeof RuleEngineIndexRoute
   '/settings': typeof SettingsIndexRoute
+  '/projects/$projectId/settings': typeof ProjectsProjectIdSettingsRoute
   '/rule-engine/$projectId/$collectionId': typeof RuleEngineProjectIdCollectionIdRoute
   '/projects/$projectId': typeof ProjectsProjectIdIndexRoute
   '/rule-engine/$projectId': typeof RuleEngineProjectIdIndexRoute
@@ -132,6 +141,7 @@ export interface FileRoutesById {
   '/projects/': typeof ProjectsIndexRoute
   '/rule-engine/': typeof RuleEngineIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/projects/$projectId/settings': typeof ProjectsProjectIdSettingsRoute
   '/rule-engine/$projectId/$collectionId': typeof RuleEngineProjectIdCollectionIdRoute
   '/projects/$projectId/': typeof ProjectsProjectIdIndexRoute
   '/rule-engine/$projectId/': typeof RuleEngineProjectIdIndexRoute
@@ -149,6 +159,7 @@ export interface FileRouteTypes {
     | '/projects/'
     | '/rule-engine/'
     | '/settings/'
+    | '/projects/$projectId/settings'
     | '/rule-engine/$projectId/$collectionId'
     | '/projects/$projectId/'
     | '/rule-engine/$projectId/'
@@ -163,6 +174,7 @@ export interface FileRouteTypes {
     | '/projects'
     | '/rule-engine'
     | '/settings'
+    | '/projects/$projectId/settings'
     | '/rule-engine/$projectId/$collectionId'
     | '/projects/$projectId'
     | '/rule-engine/$projectId'
@@ -178,6 +190,7 @@ export interface FileRouteTypes {
     | '/projects/'
     | '/rule-engine/'
     | '/settings/'
+    | '/projects/$projectId/settings'
     | '/rule-engine/$projectId/$collectionId'
     | '/projects/$projectId/'
     | '/rule-engine/$projectId/'
@@ -193,6 +206,7 @@ export interface RootRouteChildren {
   FlowIndexRoute: typeof FlowIndexRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
+  ProjectsProjectIdSettingsRoute: typeof ProjectsProjectIdSettingsRoute
   ProjectsProjectIdIndexRoute: typeof ProjectsProjectIdIndexRoute
 }
 
@@ -275,6 +289,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsProjectIdIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/projects/$projectId/settings': {
+      id: '/projects/$projectId/settings'
+      path: '/projects/$projectId/settings'
+      fullPath: '/projects/$projectId/settings'
+      preLoaderRoute: typeof ProjectsProjectIdSettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/rule-engine/$projectId/': {
       id: '/rule-engine/$projectId/'
       path: '/$projectId'
@@ -318,6 +339,7 @@ const rootRouteChildren: RootRouteChildren = {
   FlowIndexRoute: FlowIndexRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
   SettingsIndexRoute: SettingsIndexRoute,
+  ProjectsProjectIdSettingsRoute: ProjectsProjectIdSettingsRoute,
   ProjectsProjectIdIndexRoute: ProjectsProjectIdIndexRoute,
 }
 export const routeTree = rootRouteImport

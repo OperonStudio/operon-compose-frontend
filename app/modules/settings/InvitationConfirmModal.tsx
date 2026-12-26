@@ -1,17 +1,15 @@
 import { useAuth } from "@operonstudio/auth";
-import { AlertTriangle, Check, X } from "@operonstudio/icons";
-import { Box, Button, Chip, Modal, toast } from "@operonstudio/ui";
+import { Button, errorText, LoadingRows, Modal, toast } from "@operonstudio/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { queryKeys } from "#/common/api/query-keys";
+import { HOMEPAGE_URL } from "#/common/consoles";
 import {
   acceptInvitationOptions,
   getInvitationInfoOptions,
   getWorkspaceOptions,
 } from "#/modules/settings/team/api";
-
-const HOMEPAGE_URL =
-  import.meta.env.VITE_HOMEPAGE_URL ?? "http://localhost:4001";
+import * as classes from "./style";
 
 interface InvitationConfirmModalProps {
   /** The `?token=` value from the URL; when null the modal stays closed. */
@@ -21,18 +19,8 @@ interface InvitationConfirmModalProps {
 }
 
 /**
- * Renders the invitation confirmation modal for the four possible states:
- *
- *   1. Loading — while `/invitations/info` is in flight.
- *   2. Invalid — token unknown, revoked, expired, or already accepted.
- *   3. Match — the signed-in user's email equals the invitation's target
- *      email. Explicit "Accept" button, no silent auto-accept.
- *   4. Mismatch — signed-in user is NOT the invited user. Offers a
- *      "Log out & switch account" action instead of accepting.
- *
- * This replaces the previous `useEffect(() => acceptInviteMutation.mutate(token))`
- * flow, which allowed any logged-in user to silently claim any invitation
- * link they clicked.
+ * Asks before joining. Accepting on arrival would let any signed-in person
+ * claim any invitation link they happened to click.
  */
 export function InvitationConfirmModal({
   token,
@@ -72,7 +60,7 @@ export function InvitationConfirmModal({
       handleDismiss();
     },
     onError: (err: Error) => {
-      toast.error(err.message || "Failed to accept invitation.");
+      toast.error(errorText(err, "Failed to accept invitation."));
     },
   });
 
@@ -105,180 +93,64 @@ export function InvitationConfirmModal({
 
   if (!token) return null;
 
+  const switchAccount = async () => {
+    try {
+      await logout();
+    } finally {
+      const next = encodeURIComponent(window.location.href);
+      window.location.href = `${HOMEPAGE_URL}/login?next=${next}`;
+    }
+  };
+
   return (
     <Modal
       isOpen
       onClose={handleDismiss}
-      title="Accept Workspace Invitation"
-      size="md"
-      footer={renderFooter({
-        status,
-        pending: acceptMutation.isPending,
-        onAccept: () => acceptMutation.mutate(token),
-        onDismiss: handleDismiss,
-        onSwitchAccount: async () => {
-          try {
-            await logout();
-          } finally {
-            if (typeof window !== "undefined") {
-              const next = encodeURIComponent(window.location.href);
-              window.location.href = `${HOMEPAGE_URL}/login?next=${next}`;
-            }
-          }
-        },
-      })}
+      title={status === "invalid" ? "This link no longer works" : "Invitation"}
+      size="sm"
+      footer={
+        <>
+          <Button variant="outline" onClick={handleDismiss}>
+            {status === "match" ? "Not now" : "Close"}
+          </Button>
+          {status === "match" && (
+            <Button
+              loading={acceptMutation.isPending}
+              onClick={() => acceptMutation.mutate(token)}
+            >
+              Join workspace
+            </Button>
+          )}
+          {status === "mismatch" && (
+            <Button onClick={switchAccount}>Switch account</Button>
+          )}
+        </>
+      }
     >
-      {status === "loading" && (
-        <Box
-          style={{
-            padding: "24px 0",
-            textAlign: "center",
-            color: "var(--operon-color-text-muted)",
-            fontSize: "14px",
-          }}
-        >
-          Verifying invitation…
-        </Box>
-      )}
-
+      {status === "loading" && <LoadingRows rows={1} />}
       {status === "invalid" && (
-        <Box
-          display="flex"
-          direction="column"
-          gap="12px"
-          style={{ padding: "8px 0" }}
-        >
-          <Box
-            display="flex"
-            align="center"
-            gap="10px"
-            style={{ color: "var(--operon-color-danger)", fontWeight: 700 }}
-          >
-            <AlertTriangle size={18} /> Invitation not usable
-          </Box>
-          <Box
-            style={{
-              color: "var(--operon-color-text-muted)",
-              fontSize: "13px",
-            }}
-          >
-            {(error as { message?: string })?.message ??
-              "This invitation link is invalid, has been revoked, expired, or has already been accepted. Ask the workspace owner to send a new one."}
-          </Box>
-        </Box>
+        <p {...classes.messageStyle}>
+          {(error as { message?: string })?.message ??
+            "It expired, was revoked, or was already used. Ask the workspace owner for a new one."}
+        </p>
       )}
-
       {status === "no-user" && (
-        <Box
-          style={{ color: "var(--operon-color-text-muted)", fontSize: "13px" }}
-        >
-          Please sign in to accept this invitation.
-        </Box>
+        <p {...classes.messageStyle}>Sign in to accept this invitation.</p>
       )}
-
       {status === "match" && info && (
-        <Box display="flex" direction="column" gap="14px">
-          <Box
-            style={{
-              fontSize: "14px",
-              color: "var(--operon-color-text)",
-              lineHeight: 1.55,
-            }}
-          >
-            You've been invited to join{" "}
-            <strong>{inviteWorkspace.data?.name ?? "this workspace"}</strong> as
-            a <Chip variant="subtle">{info.role}</Chip>.
-          </Box>
-          <Box
-            style={{
-              fontSize: "12px",
-              color: "var(--operon-color-text-muted)",
-              fontFamily: "var(--operon-typography-mono)",
-              wordBreak: "break-all",
-            }}
-          >
-            Invited email: {info.email}
-          </Box>
-        </Box>
+        <p {...classes.messageStyle}>
+          You were invited to join{" "}
+          <strong>{inviteWorkspace.data?.name ?? "a workspace"}</strong> as{" "}
+          {info.role}.
+        </p>
       )}
-
       {status === "mismatch" && info && (
-        <Box display="flex" direction="column" gap="14px">
-          <Box
-            display="flex"
-            align="center"
-            gap="10px"
-            style={{
-              color: "var(--operon-color-warning)",
-              fontWeight: 700,
-              fontSize: "14px",
-            }}
-          >
-            <AlertTriangle size={18} /> Wrong account
-          </Box>
-          <Box
-            style={{
-              fontSize: "13px",
-              color: "var(--operon-color-text-muted)",
-              lineHeight: 1.55,
-            }}
-          >
-            This invite was sent to <strong>{info.email}</strong>, but you're
-            signed in as <strong>{user?.email}</strong>. Log out and sign in as
-            the invited user to accept.
-          </Box>
-        </Box>
+        <p {...classes.messageStyle}>
+          This was sent to <strong>{info.email}</strong>, and you are signed in
+          as <strong>{user?.email}</strong>. Switch account to accept it.
+        </p>
       )}
     </Modal>
-  );
-}
-
-function renderFooter({
-  status,
-  pending,
-  onAccept,
-  onDismiss,
-  onSwitchAccount,
-}: {
-  status: "loading" | "invalid" | "match" | "mismatch" | "no-user";
-  pending: boolean;
-  onAccept: () => void;
-  onDismiss: () => void;
-  onSwitchAccount: () => void;
-}) {
-  return (
-    <Box display="flex" justify="flex-end" gap="12px" style={{ width: "100%" }}>
-      {status === "match" && (
-        <>
-          <Button variant="outline" onClick={onDismiss} disabled={pending}>
-            <X size={14} style={{ marginRight: 6 }} /> Not now
-          </Button>
-          <Button variant="primary" onClick={onAccept} disabled={pending}>
-            <Check size={14} style={{ marginRight: 6 }} />
-            {pending ? "Accepting…" : "Accept & Join"}
-          </Button>
-        </>
-      )}
-
-      {status === "mismatch" && (
-        <>
-          <Button variant="outline" onClick={onDismiss}>
-            Cancel
-          </Button>
-          <Button variant="primary" onClick={onSwitchAccount}>
-            Log out & switch account
-          </Button>
-        </>
-      )}
-
-      {(status === "invalid" ||
-        status === "loading" ||
-        status === "no-user") && (
-        <Button variant="outline" onClick={onDismiss}>
-          Close
-        </Button>
-      )}
-    </Box>
   );
 }
 

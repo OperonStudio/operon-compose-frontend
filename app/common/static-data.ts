@@ -1,9 +1,4 @@
-import type {
-  AppConfig,
-  PageContent,
-  SidebarContent,
-  StatCardConfig,
-} from "./api/interfaces";
+import type { PageContent } from "./api/interfaces";
 
 export const ProjectDetailsPage: PageContent = {
   page: {
@@ -21,85 +16,12 @@ export const ProjectDetailsPage: PageContent = {
   content: {},
 };
 
-export const AppConfigData: AppConfig = {
-  orgName: "Operon Studio",
-  appName: "Operon Compose",
-  productName: "Compose",
-  meta: {
-    title: "Operon Compose",
-    charset: "utf-8",
-  },
-  theme: {
-    defaultMode: "light",
-    primaryFont: "Inter, sans-serif",
-  },
-};
-
-export const SidebarData: SidebarContent = {
-  groups: [
-    {
-      title: "Overview",
-      items: [
-        { label: "Dashboard", icon: "LayoutDashboard", href: "/dashboard" },
-        { label: "Projects", icon: "FolderGit2", href: "/projects" },
-      ],
-    },
-    {
-      title: "Configuration",
-      items: [
-        { label: "Environments", icon: "Layers", href: "/environments" },
-        { label: "API Keys", icon: "KeyRound", href: "/api-keys" },
-        { label: "Context", icon: "Braces", href: "/context" },
-      ],
-    },
-    {
-      title: "Logic",
-      items: [
-        { label: "Rule Engine", icon: "GitBranch", href: "/rule-engine" },
-        { label: "Routing Flow", icon: "Workflow", href: "/flow" },
-      ],
-    },
-    {
-      title: "Workspace",
-      items: [
-        { label: "Settings & Team", icon: "Settings", href: "/settings" },
-      ],
-    },
-  ],
-};
-
-export const DashboardPage: PageContent<{ statCards: StatCardConfig[] }> = {
+export const DashboardPage: PageContent = {
   page: {
-    title: "Dashboard",
-    subtitle: "Overview of your workspace usage and metrics",
-    icon: "LayoutDashboard",
+    title: "Usage",
+    subtitle: "What this workspace holds, and how much it has served.",
   },
-  content: {
-    statCards: [
-      {
-        key: "api_calls",
-        title: "API Calls",
-        icon: "Activity",
-        color: "blue",
-        bg: "blue.50",
-      },
-      {
-        key: "bandwidth",
-        title: "Bandwidth Used",
-        icon: "Database",
-        color: "purple",
-        bg: "purple.50",
-        format: "bytes",
-      },
-      {
-        key: "active_projects",
-        title: "Active Projects",
-        icon: "FolderGit2",
-        color: "green",
-        bg: "green.50",
-      },
-    ],
-  },
+  content: {},
 };
 
 export const ProjectsPage: PageContent = {

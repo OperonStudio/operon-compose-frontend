@@ -1,287 +1,259 @@
 import {
-  Boxes,
-  ChevronDown,
-  FolderKanban,
-  GitBranch,
-  User,
-} from "@operonstudio/icons";
-import { Box, Button, Dropdown, FlowBoard } from "@operonstudio/ui";
+  Button,
+  distinctNames,
+  EmptyState,
+  ErrorState,
+  Field,
+  Input,
+  LoadingRows,
+  PageBody,
+  Panel,
+  SegmentedControl,
+  Select,
+} from "@operonstudio/ui";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { getPageContentOptions } from "#/common/api/content-api";
-import { resolveIcon } from "#/common/icon-map";
+import { type FormEvent, useState } from "react";
 import { useActiveScope } from "#/common/use-active-scope";
+import { inWords } from "#/common/words";
+import { Page } from "#/components/page";
+import {
+  type ContextVariable,
+  getContextsOptions,
+} from "#/modules/context-module/api";
 import { getProjectsOptions } from "#/modules/project/api";
-import { getCollectionsOptions } from "#/modules/project/projectId/api";
-import { getDecisionsOptions } from "#/modules/rule-engine/collection/api";
-import { Simulator } from "./components/Simulator";
+import {
+  getCollectionOptions,
+  getCollectionsOptions,
+} from "#/modules/project/projectId/api";
+import { ContentFields } from "#/modules/project/projectId/components/ContentFields";
+import { getSimulationOptions, type Simulation } from "./api";
+import { RuleTrace } from "./components/RuleTrace";
 import * as classes from "./style";
 
+const VIEWS = [
+  { value: "content", label: "Content" },
+  { value: "json", label: "JSON" },
+] as const;
+
+/** Ask what one visitor would receive, and which rule decided it. */
 export const FlowPage = () => {
-  // Subscribes to the active workspace and environment. The queries below
-  // are keyed by them, so this component has to re-render when they resolve.
   useActiveScope();
-  const { data: projects } = useQuery(getProjectsOptions());
-  const { data: pageData } = useQuery(getPageContentOptions("flow"));
+  const projects = useQuery(getProjectsOptions());
+  const variables = useQuery(getContextsOptions());
+  const [projectChoice, setProjectChoice] = useState("");
+  const [collectionChoice, setCollectionChoice] = useState("");
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [visitor, setVisitor] = useState<Record<string, string>>({});
 
-  const labels = pageData?.content?.labels;
-  const emptyState = pageData?.content?.emptyState;
-  const EmptyStateIcon = resolveIcon(emptyState?.icon);
+  // A choice from the last workspace is not in this one, so it falls back.
+  const project =
+    projects.data?.find((p) => p.id === projectChoice) ?? projects.data?.[0];
+  const names = distinctNames(projects.data ?? []);
+  const projectId = project?.id ?? "";
+  const collections = useQuery(getCollectionsOptions(projectId));
+  const collection =
+    collections.data?.find((c) => c.id === collectionChoice) ??
+    collections.data?.[0];
+  const collectionId = collection?.id ?? "";
 
-  const [selectedProjectId, setSelectedProjectId] = useState<string>("");
-  const [selectedCollectionId, setSelectedCollectionId] = useState<string>("");
-
-  const { data: collections, isLoading: collectionsLoading } = useQuery({
-    ...getCollectionsOptions(selectedProjectId),
-    enabled: !!selectedProjectId,
-  });
-
-  const { data: rules } = useQuery({
-    ...getDecisionsOptions(selectedProjectId, selectedCollectionId || null),
-    enabled: Boolean(selectedProjectId && selectedCollectionId),
-  });
-
-  const selectedProject = projects?.find(
-    (p) => (p.id || p.name) === selectedProjectId,
+  const view = useQuery(getCollectionOptions(projectId, collectionId));
+  const version = view.data?.version ?? 0;
+  const simulation = useQuery(
+    getSimulationOptions(projectId, collectionId, version, visitor),
   );
-  const selectedCollection = collections?.find(
-    (c) => c.id === selectedCollectionId,
+
+  const failed = [projects, collections, view, simulation].find(
+    (query) => query.isError,
   );
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    // An empty box means the visitor did not send that value at all.
+    setVisitor(
+      Object.fromEntries(Object.entries(values).filter(([, value]) => value)),
+    );
+  };
+
+  const result = () => {
+    if (failed) return <ErrorState onRetry={() => failed.refetch()} />;
+    if (collections.data?.length === 0 || (view.data && version === 0)) {
+      return (
+        <EmptyState
+          title="Nothing is published here"
+          description="Publish a collection in this environment, then ask what a visitor would get."
+        />
+      );
+    }
+    return simulation.data ? (
+      <Result result={simulation.data} />
+    ) : (
+      <LoadingRows rows={3} height={72} />
+    );
+  };
 
   return (
-    <Box
-      {...classes.pageContainerStyle}
-      style={{ flexDirection: "column", padding: "40px 60px" }}
-    >
-      <Box {...classes.cardStyle} style={{ flexDirection: "column" }}>
-        <Box display="flex" gap="32px" align="center">
-          <Box
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "10px",
-              flex: 1,
-              maxWidth: "300px",
-            }}
-          >
-            <Box
-              style={{
-                fontSize: "14px",
-                fontWeight: "600",
-                color: "var(--operon-color-text)",
-              }}
-            >
-              {labels?.projectDropdown ?? "Project"}
-            </Box>
-            <Dropdown
-              onSelect={(val) => {
-                setSelectedProjectId(val);
-                setSelectedCollectionId("");
-              }}
-              trigger={
+    <Page copy="flow" crumbs={[{ label: "Simulator" }]}>
+      <PageBody intro="Describe a visitor to see which content they would get, and why.">
+        {projects.data?.length === 0 ? (
+          <EmptyState
+            title="No projects yet"
+            description="Create a project and publish some content to try it as a visitor."
+          />
+        ) : (
+          <div {...classes.columnsStyle}>
+            <Panel title="Visitor">
+              <form onSubmit={submit} {...classes.formStyle}>
+                <Field label="Project" htmlFor="simulator-project">
+                  <Select
+                    id="simulator-project"
+                    value={projectId}
+                    onChange={(event) => setProjectChoice(event.target.value)}
+                    options={(projects.data ?? []).map((p) => ({
+                      value: p.id,
+                      label: names[p.id] ?? p.name,
+                    }))}
+                  />
+                </Field>
+                <Field label="Collection" htmlFor="simulator-collection">
+                  <Select
+                    id="simulator-collection"
+                    value={collectionId}
+                    disabled={!collection}
+                    onChange={(event) =>
+                      setCollectionChoice(event.target.value)
+                    }
+                    options={
+                      collections.data?.length
+                        ? collections.data.map((c) => ({
+                            value: c.id ?? "",
+                            label: c.name,
+                          }))
+                        : [{ value: "", label: "No collections" }]
+                    }
+                  />
+                </Field>
+                {variables.data?.map((variable) => (
+                  <VariableInput
+                    key={variable.id}
+                    variable={variable}
+                    value={values[variable.name] ?? ""}
+                    onChange={(value) =>
+                      setValues({ ...values, [variable.name]: value })
+                    }
+                  />
+                ))}
+                {variables.data?.length === 0 && (
+                  <p {...classes.quietStyle}>
+                    Add context variables, such as country or plan, to describe
+                    a visitor.
+                  </p>
+                )}
                 <Button
-                  variant="outline"
-                  style={{
-                    width: "100%",
-                    justifyContent: "space-between",
-                    padding: "10px 16px",
-                  }}
+                  type="submit"
+                  disabled={!collection}
+                  loading={simulation.isFetching}
                 >
-                  {selectedProject
-                    ? selectedProject.name
-                    : (labels?.selectProject ?? "Select a Project...")}
-                  <ChevronDown size={14} />
+                  See what they get
                 </Button>
-              }
-              items={(projects ?? []).map((p) => ({
-                value: p.id || p.name,
-                label: p.name,
-              }))}
-            />
-          </Box>
-
-          <Box
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "10px",
-              flex: 1,
-              maxWidth: "300px",
-            }}
-          >
-            <Box
-              style={{
-                fontSize: "14px",
-                fontWeight: "600",
-                color: "var(--operon-color-text)",
-              }}
-            >
-              {labels?.collectionDropdown ?? "Collection"}
-            </Box>
-            <Dropdown
-              onSelect={(val) => setSelectedCollectionId(val)}
-              trigger={
-                <Button
-                  variant="outline"
-                  style={{
-                    width: "100%",
-                    justifyContent: "space-between",
-                    padding: "10px 16px",
-                  }}
-                  disabled={!selectedProjectId || collectionsLoading}
-                >
-                  {selectedCollection
-                    ? selectedCollection.name
-                    : collectionsLoading
-                      ? (labels?.loading ?? "Loading...")
-                      : (labels?.selectCollection ?? "Select a Collection...")}
-                  <ChevronDown size={14} />
-                </Button>
-              }
-              items={(collections ?? []).map((c) => ({
-                value: c.id ?? "",
-                label: c.name,
-              }))}
-            />
-          </Box>
-        </Box>
-      </Box>
-
-      {selectedProject && selectedCollection ? (
-        <Box
-          {...classes.cardStyle}
-          style={{
-            backgroundColor: "var(--operon-color-surface-raised)",
-            flexDirection: "column",
-          }}
-        >
-          <Box
-            style={{
-              fontSize: "18px",
-              fontWeight: "700",
-              marginBottom: "40px",
-              color: "var(--operon-color-text)",
-            }}
-          >
-            {labels?.flowTitle ?? "Request Flow Path"}
-          </Box>
-
-          <Box
-            style={{
-              height: "500px",
-              width: "100%",
-              borderRadius: "12px",
-              overflow: "hidden",
-              border: "1px solid var(--operon-color-border)",
-            }}
-          >
-            <FlowBoard
-              nodes={[
-                {
-                  id: "1",
-                  type: "operonCustom",
-                  position: { x: 50, y: 150 },
-                  data: {
-                    icon: <User size={32} />,
-                    label: labels?.endUser ?? "End User",
-                    sublabel: labels?.apiClient ?? "API Client",
-                  },
-                },
-                {
-                  id: "2",
-                  type: "operonCustom",
-                  position: { x: 350, y: 150 },
-                  data: {
-                    icon: <FolderKanban size={32} />,
-                    label: `${selectedProject.name} Rules`,
-                    sublabel:
-                      labels?.noRulesConfigured ?? "No Rules Configured",
-                    disabled: true,
-                  },
-                },
-                {
-                  id: "3",
-                  type: "operonCustom",
-                  position: { x: 650, y: 150 },
-                  data: {
-                    icon: <GitBranch size={32} />,
-                    label: `${selectedCollection.name} Rules`,
-                    sublabel:
-                      rules && rules.length > 0
-                        ? (labels?.rulesConfigured?.replace(
-                            "{{count}}",
-                            String(rules.length),
-                          ) ?? `${rules.length} Rule(s) Configured`)
-                        : (labels?.noRulesConfigured ?? "No Rules Configured"),
-                    disabled: !rules || rules.length === 0,
-                  },
-                },
-                {
-                  id: "4",
-                  type: "operonCustom",
-                  position: { x: 950, y: 150 },
-                  data: {
-                    icon: <Boxes size={32} />,
-                    label: `${selectedCollection.name} Data`,
-                    sublabel:
-                      labels?.contentDelivery ?? "Content Delivery Payload",
-                  },
-                },
-              ]}
-              edges={[
-                { id: "e1-2", source: "1", target: "2" },
-                { id: "e2-3", source: "2", target: "3" },
-                { id: "e3-4", source: "3", target: "4" },
-              ]}
-              height="100%"
-            />
-          </Box>
-
-          {/* The board shows the shape of the flow. This shows what a real
-              request would actually do with it. */}
-          <Box style={{ marginTop: "24px" }}>
-            <Simulator
-              projectId={selectedProjectId}
-              collectionId={selectedCollectionId}
-            />
-          </Box>
-        </Box>
-      ) : (
-        <Box
-          {...classes.cardStyle}
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "100px 48px",
-            color: "var(--operon-color-text-muted)",
-            backgroundColor: "var(--operon-color-surface)",
-          }}
-        >
-          <Box
-            style={{
-              color: "var(--operon-color-border)",
-              marginBottom: "20px",
-            }}
-          >
-            <EmptyStateIcon size={48} />
-          </Box>
-          <Box
-            style={{
-              fontSize: "16px",
-              fontWeight: "500",
-              color: "var(--operon-color-text)",
-            }}
-          >
-            {emptyState?.title ?? "No Selection Made"}
-          </Box>
-          <Box style={{ fontSize: "14px", marginTop: "8px" }}>
-            {emptyState?.description ??
-              "Select a project and collection from the dropdowns above to visualize its routing flow."}
-          </Box>
-        </Box>
-      )}
-    </Box>
+              </form>
+            </Panel>
+            <div {...classes.resultStyle} aria-live="polite">
+              {result()}
+            </div>
+          </div>
+        )}
+      </PageBody>
+    </Page>
   );
 };
+
+function VariableInput({
+  variable,
+  value,
+  onChange,
+}: {
+  variable: ContextVariable;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const id = `visitor-${variable.id}`;
+  return (
+    <Field label={inWords(variable.name)} htmlFor={id}>
+      {variable.type === "boolean" ? (
+        <Select
+          id={id}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          options={[
+            { value: "", label: "Not known" },
+            { value: "true", label: "Yes" },
+            { value: "false", label: "No" },
+          ]}
+        />
+      ) : variable.type === "date" ? (
+        <Input
+          id={id}
+          type="date"
+          value={value.slice(0, 10)}
+          onChange={({ target }) =>
+            onChange(target.value && `${target.value}T00:00:00Z`)
+          }
+        />
+      ) : (
+        <Input
+          id={id}
+          type={variable.type === "number" ? "number" : "text"}
+          value={value}
+          placeholder="Not known"
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )}
+    </Field>
+  );
+}
+
+function Result({ result }: { result: Simulation }) {
+  const [view, setView] = useState<(typeof VIEWS)[number]["value"]>("content");
+  const applied = result.decisions.find((decision) => decision.applied);
+  return (
+    <>
+      <Panel
+        title="What they get"
+        action={
+          <SegmentedControl
+            label="Show the content as"
+            options={[...VIEWS]}
+            value={view}
+            onChange={setView}
+          />
+        }
+      >
+        <p {...classes.answerStyle}>
+          {result.outcome === "hidden"
+            ? `Nothing. The rule "${applied?.label}" hides this content.`
+            : applied
+              ? `The "${result.variant}" variant of version ${result.version}, because the rule "${applied.label}" matched.`
+              : `The default variant of version ${result.version}. No rule matched.`}
+        </p>
+        {result.fellBack && (
+          <p {...classes.warningStyle}>
+            That rule names a variant that no longer exists, so the default is
+            served. Edit the rule or add the variant back.
+          </p>
+        )}
+        {result.outcome === "hidden" ? null : view === "content" ? (
+          <div {...classes.contentStyle}>
+            <ContentFields data={result.data} />
+          </div>
+        ) : (
+          <pre {...classes.payloadStyle}>
+            {JSON.stringify(result.data, null, 2)}
+          </pre>
+        )}
+      </Panel>
+      <Panel title="Why they see this">
+        <RuleTrace result={result} />
+      </Panel>
+    </>
+  );
+}

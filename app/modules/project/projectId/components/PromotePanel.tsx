@@ -1,133 +1,135 @@
-import { ArrowRight, Check } from "@operonstudio/icons";
-import { Box, Button, Dropdown } from "@operonstudio/ui";
+import {
+  Button,
+  ConfirmModal,
+  EmptyState,
+  ErrorState,
+  errorText,
+  Field,
+  LoadingRows,
+  Select,
+  toast,
+} from "@operonstudio/ui";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Environment } from "#/modules/environments/types";
-import type { Diff } from "#/modules/project/projectId/content-api";
-import { DiffView } from "./DiffView";
+import { getDiffOptions, promoteOptions } from "../content-api";
+import { ContentChanges } from "./diff";
 import * as classes from "./style";
 
 interface PromotePanelProps {
+  projectId: string;
+  collectionId: string;
   environments: Environment[];
   currentEnvironmentId: string;
-  target: string | null;
-  onTargetChange: (environmentId: string) => void;
-  diff?: Diff;
-  isLoadingDiff: boolean;
-  isPromoting: boolean;
-  onPromote: () => void;
+  canPromote: boolean;
+  onPromoted: () => void;
 }
 
 /**
- * Choose a target environment, read exactly what would change there, then
- * promote.
- *
- * The diff is the point. Copying content into production is only safe if you
- * can see the eleven fields it touches first, rather than being asked to trust
- * a button.
+ * Copies this environment's version into another one, after showing exactly
+ * which fields would change there.
  */
 export const PromotePanel = ({
+  projectId,
+  collectionId,
   environments,
   currentEnvironmentId,
-  target,
-  onTargetChange,
-  diff,
-  isLoadingDiff,
-  isPromoting,
-  onPromote,
+  canPromote,
+  onPromoted,
 }: PromotePanelProps) => {
-  const [confirming, setConfirming] = useState(false);
-
   const targets = environments.filter((e) => e.id !== currentEnvironmentId);
-  const targetName = targets.find((e) => e.id === target)?.name ?? "the target";
-  const currentName =
-    environments.find((e) => e.id === currentEnvironmentId)?.name ?? "here";
+  const [chosen, setChosen] = useState("");
+  const [isConfirming, setIsConfirming] = useState(false);
+  const target = targets.find((e) => e.id === chosen);
+  const here =
+    environments.find((e) => e.id === currentEnvironmentId)?.name ??
+    "this environment";
+
+  const diff = useQuery(getDiffOptions(projectId, collectionId, chosen));
+  const promote = useMutation({
+    ...promoteOptions(projectId, collectionId),
+    onSuccess: (published) => {
+      onPromoted();
+      toast.success(`${target?.name} is now on version ${published.version}`);
+    },
+    onError: (err: Error) =>
+      toast.error(errorText(err, "Nothing was promoted. Try again.")),
+  });
 
   if (targets.length === 0) {
     return (
-      <Box {...classes.panelEmptyStyle}>
-        There is only one environment in this workspace. Create another to
-        promote content into it.
-      </Box>
+      <EmptyState
+        title="There is only one environment"
+        description="Add another environment to copy content into it."
+      />
     );
   }
 
-  const changeCount =
-    diff?.variants.reduce((sum, v) => sum + v.changes.length, 0) ?? 0;
-
   return (
-    <Box {...classes.promotePaneStyle}>
-      <Box {...classes.promoteHeaderStyle}>
-        <Box {...classes.promoteTargetStyle}>
-          <span>Compare against</span>
-          <Dropdown
-            onSelect={onTargetChange}
-            items={targets.map((e) => ({ value: e.id, label: e.name }))}
-            trigger={
-              <Button variant="outline" size="sm" style={{ gap: 6 }}>
-                {targetName ?? "Pick an environment"}
-              </Button>
-            }
-          />
-        </Box>
+    <div {...classes.promoteStyle}>
+      <div {...classes.promoteHeadStyle}>
+        <div {...classes.targetStyle}>
+          <Field label={`Copy ${here} into`} htmlFor="promote-target">
+            <Select
+              id="promote-target"
+              value={chosen}
+              onChange={(event) => setChosen(event.target.value)}
+              options={[
+                { value: "", label: "Choose an environment" },
+                ...targets.map((e) => ({ value: e.id, label: e.name })),
+              ]}
+            />
+          </Field>
+        </div>
+        {target &&
+          canPromote &&
+          diff.data &&
+          !diff.data.identical &&
+          !diff.data.fromMissing && (
+            <Button
+              loading={promote.isPending}
+              onClick={() => setIsConfirming(true)}
+            >
+              Promote to {target.name}
+            </Button>
+          )}
+      </div>
 
-        {target && diff && !diff.identical && (
-          <Button
-            size="sm"
-            disabled={isPromoting || diff.fromMissing}
-            onClick={() => (confirming ? onPromote() : setConfirming(true))}
-            style={{ gap: 6 }}
-          >
-            <ArrowRight size={14} />
-            {isPromoting
-              ? "Promoting…"
-              : confirming
-                ? `Confirm, overwrite ${targetName}`
-                : `Promote to ${targetName}`}
-          </Button>
-        )}
-      </Box>
-
-      {!target && (
-        <Box {...classes.panelEmptyStyle}>
-          Pick an environment to see what promoting would change there.
-        </Box>
-      )}
-
-      {target && isLoadingDiff && (
-        <Box {...classes.panelEmptyStyle}>Comparing…</Box>
-      )}
-
-      {target && diff && !isLoadingDiff && (
+      {!target ? (
+        <p {...classes.quietStyle}>
+          Choose an environment to see what would change there.
+        </p>
+      ) : diff.isError ? (
+        <ErrorState onRetry={() => diff.refetch()} />
+      ) : diff.isPending ? (
+        <LoadingRows rows={3} />
+      ) : diff.data.fromMissing ? (
+        <p {...classes.quietStyle}>
+          Nothing is published in {here} yet, so there is nothing to copy.
+        </p>
+      ) : diff.data.identical ? (
+        <p {...classes.quietStyle}>
+          {target.name} already matches {here}.
+        </p>
+      ) : (
         <>
-          <Box {...classes.diffSummaryStyle}>
-            {diff.fromMissing ? (
-              <span>
-                This environment has nothing published, so there is nothing to
-                promote.
-              </span>
-            ) : diff.identical ? (
-              <span {...classes.inSyncStyle}>
-                <Check size={14} /> {targetName} already matches this
-                environment.
-              </span>
-            ) : (
-              <span>
-                {diff.toMissing
-                  ? `${targetName} has no content yet. Promoting publishes v1 there.`
-                  : `${changeCount} field${changeCount === 1 ? "" : "s"} would change in ${targetName}, currently on v${diff.toVersion}.`}
-                {diff.rulesChanged ? " Rules differ too." : ""}
-              </span>
-            )}
-          </Box>
-
-          <DiffView
-            diff={diff}
-            leftLabel={`${targetName} · v${diff.toVersion}`}
-            rightLabel={`${currentName} · v${diff.fromVersion}`}
-            emptyMessage={`${targetName} already matches this environment.`}
-          />
+          <p {...classes.quietStyle}>
+            {diff.data.toMissing
+              ? `${target.name} has nothing published. This becomes its version 1.`
+              : `${target.name} is on version ${diff.data.toVersion}. These lines would change.`}
+          </p>
+          <ContentChanges diff={diff.data} />
         </>
       )}
-    </Box>
+
+      <ConfirmModal
+        isOpen={isConfirming}
+        onClose={() => setIsConfirming(false)}
+        onConfirm={() => promote.mutate({ targetEnvironmentId: chosen })}
+        title={`Promote to ${target?.name}?`}
+        message={`Visitors to ${target?.name} see this version straight away. The one it replaces stays in the history.`}
+        confirmText="Promote"
+      />
+    </div>
   );
 };

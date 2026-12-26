@@ -1,74 +1,61 @@
 import { css } from "@morph-css/kit";
 
-export const projectListStyle = css({
+export const nameStyle = css({
   display: "flex",
   flexDirection: "column",
-  gap: "12px",
-  // Was `padding: "32"`. A unitless length other than 0 is invalid CSS, so the
-  // declaration was dropped and the list sat flush against the viewport edge on
-  // desktop, where the shell adds no padding of its own.
-  padding: "20px 16px 48px",
-  width: "100%",
-  boxSizing: "border-box",
-  "@media (min-width: 769px)": {
-    padding: "24px 32px 64px",
-    gap: "14px",
-  },
+  gap: "2px",
+  minWidth: 0,
 });
 
-export const toolbarStyle = css({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: "12px",
-  flexWrap: "wrap",
+export const linkStyle = css({
+  color: "var(--operon-color-text)",
+  fontWeight: 500,
+  textDecoration: "none",
+  overflowWrap: "anywhere",
+  "&:hover": { textDecoration: "underline" },
 });
 
-export const countStyle = css({
-  fontSize: "13px",
+export const quietLinkStyle = css({
   color: "var(--operon-color-text-muted)",
-  fontVariantNumeric: "tabular-nums",
+  textDecoration: "none",
+  "&:hover": { color: "var(--operon-color-text)" },
 });
 
-export const rowsStyle = css({
-  display: "flex",
-  flexDirection: "column",
-  gap: "12px",
-  "@media (min-width: 769px)": {
-    gap: "14px",
-  },
+export const rowEndStyle = css({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "4px",
+});
+
+export const descriptionStyle = css({
+  fontSize: "var(--operon-font-size-sm)",
+  color: "var(--operon-color-text-muted)",
+});
+
+/** A column whose heading would only repeat its cells, kept for a reader. */
+export const hiddenStyle = css({
+  display: "inline-block",
+  width: "1px",
+  height: "1px",
+  overflow: "hidden",
+  clipPath: "inset(50%)",
 });
 
 export const gridStyle = css({
   display: "grid",
-  gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
-  gap: "16px",
+  gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
+  gap: "12px",
 });
 
-export const emptyStateStyle = css({
-  padding: "48px 24px",
-  textAlign: "center",
-  color: "var(--operon-color-text-muted)",
-  backgroundColor: "var(--operon-color-surface)",
-  borderRadius: "var(--operon-radius-lg)",
-  border: "1px dashed var(--operon-color-border)",
+export const tileStyle = css({
   display: "flex",
   flexDirection: "column",
-  gap: "12px",
+  gap: "6px",
+});
+
+export const tileFootStyle = css({
+  display: "flex",
   alignItems: "center",
-  "@media (min-width: 769px)": {
-    padding: "64px 48px",
-  },
-});
-
-export const emptyStateTitleStyle = css({
-  fontSize: "16px",
-  fontWeight: 600,
-  color: "var(--operon-color-text-strong)",
-});
-
-export const emptyStateBodyStyle = css({
-  fontSize: "13px",
-  lineHeight: 1.55,
-  maxWidth: "46ch",
+  justifyContent: "space-between",
+  marginTop: "8px",
 });

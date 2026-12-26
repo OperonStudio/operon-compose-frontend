@@ -1,25 +1,9 @@
-import { Box } from "@operonstudio/ui";
 import { createFileRoute } from "@tanstack/react-router";
-import { RuleEngineCollectionPage } from "#/modules/rule-engine/collection";
+import { RulesPanel } from "#/modules/rule-engine/collection";
 
 export const Route = createFileRoute("/rule-engine/$projectId/")({
-  component: RuleEngineProjectPage,
+  component: () => {
+    const { projectId } = Route.useParams();
+    return <RulesPanel projectId={projectId} collectionId={null} />;
+  },
 });
-
-function RuleEngineProjectPage() {
-  const { projectId } = Route.useParams();
-
-  return (
-    <Box
-      display="flex"
-      direction="column"
-      style={{ height: "100%", overflowY: "auto" }}
-    >
-      <RuleEngineCollectionPage
-        projectId={projectId}
-        collectionId={projectId}
-        isProjectLevel
-      />
-    </Box>
-  );
-}

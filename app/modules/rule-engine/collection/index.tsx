@@ -1,248 +1,242 @@
-import { Box, Button, Tabs, toast } from "@operonstudio/ui";
+import { Plus } from "@operonstudio/icons";
+import {
+  Badge,
+  Button,
+  ConfirmModal,
+  DataTable,
+  EmptyState,
+  ErrorState,
+  errorText,
+  LoadingRows,
+  toast,
+} from "@operonstudio/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { activeScope, queryKeys } from "#/common/api/query-keys";
 import { useActiveScope } from "#/common/use-active-scope";
-import { getContextsOptions } from "../../context-module/api";
-
+import { conditionInWords } from "#/common/words";
+import { getCollectionOptions } from "#/modules/project/projectId/api";
+import { useCan } from "#/modules/workspace/hooks";
 import {
   createProjectRuleOptions,
   createRuleOptions,
-  decisionsKey,
   deleteProjectRuleOptions,
   deleteRuleOptions,
   getDecisionsOptions,
   updateProjectRuleOptions,
   updateRuleOptions,
 } from "./api";
-import { AttributesModal } from "./components/AttributesModal";
-import { AttributesSection } from "./components/AttributesSection";
-import { DecisionList } from "./components/DecisionList";
-import { DefineDecisionModal } from "./components/DefineDecisionModal";
-import type { Decision } from "./types";
+import { RuleForm } from "./rule-form";
+import * as classes from "./style";
+import type { Condition, Decision } from "./types";
 
-export const RuleEngineCollectionPage = ({
-  projectId: _projectId,
-  collectionId: _collectionId,
-  isProjectLevel = false,
-}: {
+interface RulesPanelProps {
   projectId: string;
-  collectionId: string;
-  isProjectLevel?: boolean;
-}) => {
-  const queryClient = useQueryClient();
+  /** Null for the rules that apply to every collection in the project. */
+  collectionId: string | null;
+}
 
-  // Subscribes to the active workspace and environment. Every query below is
-  // keyed by them, so this screen has to re-render once they resolve.
+/** The rules of one collection, or of a whole project, in the order they run. */
+export const RulesPanel = ({ projectId, collectionId }: RulesPanelProps) => {
   useActiveScope();
-
-  // The project level is the collection level with no collection, so both share
-  // one key builder and one options builder rather than a parallel pair that
-  // could drift apart.
-  const collectionId = isProjectLevel ? null : _collectionId;
-  const rulesQueryKey = decisionsKey(_projectId, collectionId);
-
-  const { data: allContextVariables = [] } = useQuery(getContextsOptions());
-
-  const { data: decisions = [], isLoading } = useQuery(
-    getDecisionsOptions(_projectId, collectionId),
+  const can = useCan();
+  const queryClient = useQueryClient();
+  const rules = useQuery(getDecisionsOptions(projectId, collectionId));
+  const collection = useQuery(
+    getCollectionOptions(projectId, collectionId ?? ""),
   );
+  const [editing, setEditing] = useState<Decision | "new" | null>(null);
+  const [deleting, setDeleting] = useState<Decision | null>(null);
 
-  const { mutate: createDecision } = useMutation({
-    ...(isProjectLevel ? createProjectRuleOptions : createRuleOptions),
-    onSuccess: () => {
-      toast.success("Decision created successfully");
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: rulesQueryKey });
-    },
-  });
-
-  const { mutate: updateDecision } = useMutation({
-    ...(isProjectLevel ? updateProjectRuleOptions : updateRuleOptions),
-    onSuccess: () => {
-      toast.success("Decision updated successfully");
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: rulesQueryKey });
-    },
-  });
-
-  const { mutate: deleteDecision } = useMutation({
-    ...(isProjectLevel ? deleteProjectRuleOptions : deleteRuleOptions),
-    // Optimistic update: remove from cache immediately so UI doesn't wait
-    onMutate: async ({ ruleId }) => {
-      await queryClient.cancelQueries({ queryKey: rulesQueryKey });
-      const previous = queryClient.getQueryData<Decision[]>(rulesQueryKey);
-      queryClient.setQueryData<Decision[]>(rulesQueryKey, (old) =>
-        (old ?? []).filter((d) => d.id !== ruleId),
-      );
-      return { previous };
-    },
-    onError: (_err, _vars, context) => {
-      // Put back what the optimistic update removed.
-      if (context?.previous) {
-        queryClient.setQueryData(rulesQueryKey, context.previous);
-      }
-      toast.error("Failed to delete decision");
-    },
-    onSuccess: () => {
-      toast.success("Decision deleted successfully");
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: rulesQueryKey });
-    },
-  });
-
-  const [selectedAttributeIds, setSelectedAttributeIds] = useState<string[]>(
-    [],
-  );
-  const [isAttributesModalOpen, setIsAttributesModalOpen] = useState(false);
-  const [isDecisionModalOpen, setIsDecisionModalOpen] = useState(false);
-  const [editingDecision, setEditingDecision] = useState<Decision | null>(null);
-
-  const selectedAttributes = allContextVariables.filter((v) =>
-    selectedAttributeIds.includes(v.id),
-  );
-
-  const handleToggleAttribute = (id: string) => {
-    const newIds = selectedAttributeIds.includes(id)
-      ? selectedAttributeIds.filter((item) => item !== id)
-      : [...selectedAttributeIds, id];
-    setSelectedAttributeIds(newIds);
-  };
-
-  const handleEditDecision = (decision: Decision) => {
-    setEditingDecision(decision);
-    setIsDecisionModalOpen(true);
-  };
-
-  const handleNewDecision = () => {
-    setEditingDecision(null);
-    setIsDecisionModalOpen(true);
-  };
-
-  const handleDeleteDecision = (id: string) => {
-    deleteDecision({
-      projectId: _projectId,
-      collectionId: _collectionId,
-      ruleId: id,
+  // A rule change writes a new version, so content and history move with it.
+  const onSettled = () => {
+    const { workspaceId, environmentId } = activeScope();
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.project(workspaceId, environmentId, projectId),
     });
   };
-
-  const handleSaveDecision = (decision: Partial<Decision>) => {
-    if (decision.id) {
-      updateDecision({
-        projectId: _projectId,
-        collectionId: _collectionId,
-        ruleId: decision.id,
-        rule: decision,
-      });
-    } else {
-      createDecision({
-        projectId: _projectId,
-        collectionId: _collectionId,
-        rule: decision,
-      });
-    }
+  const onSaved = () => {
+    setEditing(null);
+    toast.success("Rule saved");
   };
+  const onError = (err: Error) =>
+    toast.error(errorText(err, "The rule was not saved. Try again."));
+
+  const create = useMutation({
+    ...(collectionId ? createRuleOptions : createProjectRuleOptions),
+    onSuccess: onSaved,
+    onError,
+    onSettled,
+  });
+  const update = useMutation({
+    ...(collectionId ? updateRuleOptions : updateProjectRuleOptions),
+    onSuccess: onSaved,
+    onError,
+    onSettled,
+  });
+  const remove = useMutation({
+    ...(collectionId ? deleteRuleOptions : deleteProjectRuleOptions),
+    onSuccess: () => toast.success("Rule deleted"),
+    onError: () => toast.error("The rule was not deleted. Try again."),
+    onSettled,
+  });
+
+  const target = { projectId, collectionId: collectionId ?? projectId };
+  const save = (rule: Partial<Decision>) =>
+    rule.id
+      ? update.mutate({ ...target, ruleId: rule.id, rule })
+      : create.mutate({ ...target, rule });
+
+  if (rules.isError) {
+    return (
+      <ErrorState
+        title="The rules did not load"
+        onRetry={() => rules.refetch()}
+      />
+    );
+  }
+  if (rules.isPending) return <LoadingRows />;
+
+  const rows = [...rules.data].sort((a, b) => a.priority - b.priority);
+  const addRule = can("editor") && (
+    <Button
+      variant={rows.length > 0 ? "outline" : "primary"}
+      startIcon={<Plus size={14} />}
+      onClick={() => setEditing("new")}
+    >
+      Add rule
+    </Button>
+  );
 
   return (
-    <Box
-      display="flex"
-      direction="column"
-      style={{
-        padding: "40px",
-        gap: "32px",
-        maxWidth: "1280px",
-        margin: "0 auto",
-        width: "100%",
-      }}
-    >
-      <Tabs
-        style={{ width: "100%" }}
-        tabs={[
-          {
-            label: "Attributes",
-            content: (
-              <Box style={{ paddingTop: "24px" }}>
-                <AttributesSection
-                  selectedAttributes={selectedAttributes}
-                  onRemoveAttribute={handleToggleAttribute}
-                  onAddClick={() => setIsAttributesModalOpen(true)}
-                />
-              </Box>
-            ),
-          },
-          {
-            label: "Decisions",
-            content: (
-              <Box
-                style={{
-                  paddingTop: "24px",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "24px",
-                }}
-              >
-                {isLoading ? (
-                  <Box>Loading decisions...</Box>
-                ) : (
-                  <DecisionList
-                    decisions={decisions}
-                    onEditDecision={handleEditDecision}
-                    onDeleteDecision={handleDeleteDecision}
-                  />
-                )}
-                {/* Footer Actions */}
-                <Box
-                  display="flex"
-                  justify="flex-end"
-                  gap="16px"
-                  style={{
-                    marginTop: "32px",
-                    padding: "32px 0",
-                    borderTop: "1px solid var(--operon-color-border)",
-                  }}
-                >
-                  <Button
-                    variant="outline"
-                    onClick={handleNewDecision}
-                    style={{ fontWeight: 600, padding: "10px 20px" }}
-                  >
-                    Define Decision +
-                  </Button>
-                  <Button
-                    variant="primary"
-                    style={{ fontWeight: 600, padding: "10px 24px" }}
-                  >
-                    Close
-                  </Button>
-                </Box>
-              </Box>
-            ),
-          },
-        ]}
-      />
+    <div {...classes.panelStyle}>
+      {rows.length === 0 ? (
+        <EmptyState
+          title="No rules yet"
+          description={
+            collectionId
+              ? "Everyone sees the default variant. Add a rule to show some visitors another one."
+              : "Add a rule here to apply it to every collection in this project."
+          }
+          action={addRule}
+        />
+      ) : (
+        <>
+          <div {...classes.headStyle}>
+            <p {...classes.introStyle}>
+              The first rule that matches a visitor wins.
+              {collectionId && " Everyone else sees the default variant."}
+            </p>
+            {addRule}
+          </div>
+          <DataTable
+            label="Rules"
+            rows={rows}
+            rowKey={(rule) => rule.id}
+            columns={[
+              {
+                key: "order",
+                header: "Order",
+                width: "64px",
+                cell: (rule) => rule.priority,
+              },
+              {
+                key: "rule",
+                header: "Rule",
+                cell: (rule) => (
+                  <div {...classes.nameStyle}>
+                    <span {...classes.labelStyle}>{rule.label}</span>
+                    {rule.description && (
+                      <span {...classes.mutedStyle}>{rule.description}</span>
+                    )}
+                  </div>
+                ),
+              },
+              {
+                key: "when",
+                header: "When",
+                cell: (rule) => (
+                  <span>{describeConditions(rule.conditions)}</span>
+                ),
+              },
+              {
+                key: "then",
+                header: "Then",
+                cell: (rule) =>
+                  !rule.enabled ? (
+                    <Badge color="neutral">Off</Badge>
+                  ) : rule.outcome === "visible" ? (
+                    `Show ${rule.variant || "default"}`
+                  ) : (
+                    "Show nothing"
+                  ),
+              },
+              ...(can("editor")
+                ? [
+                    {
+                      key: "actions",
+                      header: "",
+                      align: "right" as const,
+                      width: "140px",
+                      cell: (rule: Decision) => (
+                        <span {...classes.rowActionsStyle}>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Edit ${rule.label}`}
+                            onClick={() => setEditing(rule)}
+                          >
+                            Edit
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Delete ${rule.label}`}
+                            onClick={() => setDeleting(rule)}
+                          >
+                            Delete
+                          </Button>
+                        </span>
+                      ),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        </>
+      )}
 
-      {/* Modals */}
-      <AttributesModal
-        isOpen={isAttributesModalOpen}
-        onClose={() => setIsAttributesModalOpen(false)}
-        allAttributes={allContextVariables}
-        selectedAttributeIds={selectedAttributeIds}
-        onToggleAttribute={handleToggleAttribute}
+      {editing && (
+        <RuleForm
+          rule={editing === "new" ? null : editing}
+          nextPriority={(rows[rows.length - 1]?.priority ?? 0) + 1}
+          variantKeys={
+            collection.data?.variants?.map((variant) => variant.key) ?? []
+          }
+          isSaving={create.isPending || update.isPending}
+          onClose={() => setEditing(null)}
+          onSave={save}
+        />
+      )}
+      <ConfirmModal
+        isOpen={deleting !== null}
+        onClose={() => setDeleting(null)}
+        onConfirm={() =>
+          deleting && remove.mutate({ ...target, ruleId: deleting.id })
+        }
+        title={`Delete "${deleting?.label}"?`}
+        message="Visitors it matched fall through to the next rule, straight away."
+        confirmText="Delete rule"
+        isDestructive
       />
-
-      <DefineDecisionModal
-        isOpen={isDecisionModalOpen}
-        onClose={() => {
-          setIsDecisionModalOpen(false);
-          setEditingDecision(null);
-        }}
-        decision={editingDecision}
-        onSave={handleSaveDecision}
-        selectedAttributes={selectedAttributes}
-      />
-    </Box>
+    </div>
   );
 };
+
+/** A rule with nothing to match is never applied, so it must not read as "always". */
+const describeConditions = (conditions: Condition[]) =>
+  conditions.length === 0
+    ? "No conditions, so it never applies"
+    : conditions
+        .map((c) => conditionInWords(c.attribute, c.operator, c.value))
+        .join(" and ");

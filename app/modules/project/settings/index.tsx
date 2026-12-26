@@ -54,6 +54,79 @@ export const ProjectSettingsPage = () => {
   );
 };
 
+/** Which addresses the visual editor and event ingestion accept. */
+function AllowedSites({ project }: { project: Project }) {
+  const canEdit = useCan()("editor");
+  const queryClient = useQueryClient();
+  const saved = (project.allowedOrigins ?? []).join("\n");
+  const [text, setText] = useState(saved);
+
+  const update = useMutation({
+    ...updateProjectOptions,
+    onSuccess: ({ allowedOrigins = [] }) => {
+      const { workspaceId, environmentId } = activeScope();
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.projects(workspaceId, environmentId),
+      });
+      // The server keeps only the part of each address it compares.
+      setText(allowedOrigins.join("\n"));
+      toast.success("Allowed sites saved");
+    },
+    onError: (err) =>
+      toast.error(errorText(err, "The list was not saved. Try again.")),
+  });
+
+  const save = (event: FormEvent) => {
+    event.preventDefault();
+    update.mutate({
+      id: project.id,
+      project: { allowedOrigins: text.split("\n") },
+    });
+  };
+
+  return (
+    <Panel title="Allowed sites">
+      <form onSubmit={save} {...classes.formStyle}>
+        <p {...classes.noteStyle}>
+          The visual editor opens these addresses only, and Analytics accepts
+          events from these only. Leave the list empty to allow any site. Once
+          it has an address, localhost works in Development and nowhere else.
+        </p>
+        <Field
+          label="Site addresses"
+          htmlFor="settings-sites"
+          hint="One on each line. List www and other subdomains separately."
+        >
+          <Textarea
+            id="settings-sites"
+            rows={3}
+            value={text}
+            placeholder="https://example.com"
+            readOnly={!canEdit}
+            spellCheck={false}
+            onChange={(event) => setText(event.target.value)}
+          />
+        </Field>
+        <p {...classes.noteStyle}>
+          This keeps other websites from using your key by mistake or on
+          purpose. It is not full protection: a program outside a browser can
+          claim any address. It does not limit who can read published content.
+        </p>
+        {canEdit && (
+          <Button
+            type="submit"
+            className={classes.saveStyle.className}
+            disabled={text.trim() === saved}
+            loading={update.isPending}
+          >
+            Save
+          </Button>
+        )}
+      </form>
+    </Panel>
+  );
+}
+
 function SettingsForm({ project }: { project: Project }) {
   const id = project.id;
   const can = useCan();
@@ -102,7 +175,12 @@ function SettingsForm({ project }: { project: Project }) {
     <div {...classes.columnsStyle}>
       <Panel title="Details">
         <form onSubmit={save} {...classes.formStyle}>
-          <Field label="Name" htmlFor="settings-name" required>
+          <Field
+            label="Name"
+            htmlFor="settings-name"
+            required
+            hint="Sites can fetch content by this name. If you change it, change it there too."
+          >
             <Input
               id="settings-name"
               value={name}
@@ -134,6 +212,8 @@ function SettingsForm({ project }: { project: Project }) {
           )}
         </form>
       </Panel>
+
+      <AllowedSites project={project} />
 
       {can("editor") && (
         <Panel title="Delete this project">

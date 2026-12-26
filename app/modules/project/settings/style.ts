@@ -28,6 +28,12 @@ export const dangerStyle = css({
   paddingBottom: "10px",
 });
 
+export const noteStyle = css({
+  margin: 0,
+  maxWidth: "70ch",
+  color: "var(--operon-color-text-muted)",
+});
+
 export const dangerTextStyle = css({
   margin: 0,
   flex: "1 1 280px",

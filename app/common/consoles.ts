@@ -13,3 +13,7 @@ export const HOMEPAGE_URL = CONSOLE_URLS.studio;
 export const DELIVERY_BASE_URL =
   import.meta.env.VITE_OPERON_COMPOSE_BACKEND_URL ??
   "https://operon-compose-backend.onrender.com";
+
+/** The address a site fetches one collection from, by name. */
+export const deliveryAddress = (project: string, collection: string) =>
+  `${DELIVERY_BASE_URL}/api/content/${encodeURIComponent(project)}/${encodeURIComponent(collection)}`;

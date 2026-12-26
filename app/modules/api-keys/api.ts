@@ -19,6 +19,7 @@ export interface ProjectWithKeys {
 
 export interface RegenerateAPIKeyReq {
   environmentId: string;
+  name: string;
 }
 
 // The one-shot response. The server returns the plaintext key exactly once
@@ -60,7 +61,7 @@ export const regenerateApiKeyOptions = mutationOptions({
     if (!hasWorkspace) throw new Error("No active workspace");
     return await operonApiClient.post<RegenerateKeyResult>(
       `${Endpoints.composeEndpoints.API_KEYS(workspaceId, projectId)}?environment=${encodeURIComponent(req.environmentId)}`,
-      {},
+      { name: req.name },
     );
   },
 });

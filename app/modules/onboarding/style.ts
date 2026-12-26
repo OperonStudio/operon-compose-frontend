@@ -4,7 +4,7 @@ export const screenStyle = css({
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  minHeight: "100vh",
+  minHeight: "var(--operon-viewport-height, 100vh)",
   padding: "24px 16px",
   backgroundColor: "var(--operon-color-surface-sunken)",
 });

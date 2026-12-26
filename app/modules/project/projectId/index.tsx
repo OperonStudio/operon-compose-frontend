@@ -212,7 +212,8 @@ export const ProjectIdPage = () => {
             content: (
               <div {...classes.paneStyle}>
                 <SiteCode
-                  address={address}
+                  project={project.data?.name ?? ""}
+                  collection={selected?.name ?? ""}
                   environment={activeEnvironment?.name ?? "this environment"}
                   rules={view.data.ruleEngine.decisions}
                 />

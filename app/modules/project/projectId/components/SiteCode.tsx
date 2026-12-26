@@ -1,17 +1,28 @@
 import { CopyBlock } from "@operonstudio/ui";
 import { Link } from "@tanstack/react-router";
+import {
+  DELIVERY_BASE_URL,
+  deliveryAddress,
+  SDK_CONTENT_URL,
+  SDK_PACKAGE,
+} from "#/common/consoles";
 import type { Decision } from "#/modules/project/projectId/content-api";
 import * as classes from "./style";
 
 interface SiteCodeProps {
-  /** The delivery address of the collection. */
-  address: string;
+  project: string;
+  collection: string;
   environment: string;
   rules: Decision[];
 }
 
-/** The request a site makes for this collection, ready to paste. */
-export const SiteCode = ({ address, environment, rules }: SiteCodeProps) => {
+/** How a site shows this collection, ready to paste. */
+export const SiteCode = ({
+  project,
+  collection,
+  environment,
+  rules,
+}: SiteCodeProps) => {
   // A visitor one of the rules is about, so the example gets an answer worth
   // looking at.
   const visitor = rules
@@ -20,9 +31,26 @@ export const SiteCode = ({ address, environment, rules }: SiteCodeProps) => {
   const query = visitor
     ? `?${new URLSearchParams({ [visitor.attribute]: String(visitor.value) })}`
     : "";
+  const values = visitor
+    ? `, { ${JSON.stringify(visitor.attribute)}: ${JSON.stringify(String(visitor.value))} }`
+    : "";
+  const contentUrl =
+    DELIVERY_BASE_URL === SDK_CONTENT_URL
+      ? ""
+      : `\n  contentUrl: "${DELIVERY_BASE_URL}",`;
 
-  const code = `const response = await fetch(
-  "${address}${query}",
+  const sdkCode = `import { getContent, init } from "${SDK_PACKAGE}";
+
+init({
+  uniqueId: "data-operon-id",
+  apiKey: "YOUR_KEY",
+  project: ${JSON.stringify(project)},${contentUrl}
+});
+
+const content = await getContent(${JSON.stringify(collection)}${values});`;
+
+  const fetchCode = `const response = await fetch(
+  "${deliveryAddress(project, collection)}${query}",
   { headers: { "x-operon-key": "YOUR_KEY" } },
 );
 if (!response.ok) throw new Error(\`Operon answered \${response.status}\`);
@@ -38,7 +66,8 @@ const content = await response.json();`;
         . The key decides which environment answers, and it is safe to ship in
         your site.
       </p>
-      <CopyBlock value={code} label="Code for your site" />
+      <CopyBlock value={`npm install ${SDK_PACKAGE}`} label="Install" />
+      <CopyBlock value={sdkCode} label="Code for your site" />
       <p {...classes.quietStyle}>
         {visitor ? (
           <>
@@ -47,12 +76,18 @@ const content = await response.json();`;
           </>
         ) : (
           <>
-            When a rule depends on the visitor, add what it needs to the
-            address, such as <code>?country=ES</code>.
+            When a rule depends on the visitor, add what it needs after the
+            name, such as <code>{'{ country: "ES" }'}</code>.
           </>
         )}{" "}
-        Keep your own words in the page for when Operon does not answer.
+        Keep your own words in the page for when Operon does not answer. If your
+        site already calls <code>init</code> for Analytics, add{" "}
+        <code>project</code> to that call instead of a second one.
       </p>
+      <p {...classes.quietStyle}>
+        Without the package, a plain request gives the same content.
+      </p>
+      <CopyBlock value={fetchCode} label="Plain request" />
     </div>
   );
 };

@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@morph-css/kit": "^0.4.9",
+    "@operon-studio/sdk": "^1.2.0",
     "@operonstudio/auth": "^1.0.4",
     "@operonstudio/icons": "^1.0.21",
     "@operonstudio/request": "^1.0.7",

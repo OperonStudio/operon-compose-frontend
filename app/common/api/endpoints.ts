@@ -1,3 +1,5 @@
+import { OPERON_PROJECT } from "#/common/operon";
+
 /**
  * The platform prefix.
  *
@@ -13,7 +15,7 @@ const PLATFORM = "/platform/api";
 
 export const ComposeEndpoints = {
   CONTENT: (collectionId: string) =>
-    `/api/content/operon-compose/${collectionId}`,
+    `/api/content/${OPERON_PROJECT}/${collectionId}`,
 
   WORKSPACES: (workspaceId?: string) =>
     workspaceId

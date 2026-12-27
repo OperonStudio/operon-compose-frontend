@@ -6,34 +6,16 @@ import {
   TopProgressBar,
 } from "@operonstudio/ui";
 import { TanStackDevtools } from "@tanstack/react-devtools";
-import { HeadContent, Scripts } from "@tanstack/react-router";
+import { HeadContent, Scripts, useLocation } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { useEffect } from "react";
 import { CONSOLE_URLS, HOMEPAGE_URL } from "#/common/consoles";
+import { mayTrack } from "#/common/may-track";
 import { OPERON_PROJECT } from "#/common/operon";
 import { OnboardingGate } from "#/modules/onboarding";
 import TanStackQueryDevtools from "@/integrations/tanstack-query/devtools";
 
 const API_KEY = import.meta.env.VITE_OPERON_KEY;
-
-type Sdk = typeof import("@operon-studio/sdk");
-
-/** The SDK reads `window` as it loads, so it cannot be a normal import. */
-let loading: Promise<Sdk> | null = null;
-
-function loadOperon(): Promise<Sdk> {
-  loading ??= import("@operon-studio/sdk").then((sdk) => {
-    sdk.init({
-      uniqueId: "data-operon-id",
-      apiKey: API_KEY,
-      project: OPERON_PROJECT,
-      path: "/operon",
-      editorOrigin: CONSOLE_URLS.analytics,
-    });
-    return sdk;
-  });
-  return loading;
-}
 
 /**
  * Counts what people do in this console, with our own product. Which elements
@@ -43,19 +25,39 @@ function loadOperon(): Promise<Sdk> {
 const AnalyticsSdk = () => {
   const { user } = useAuth();
   const userId = user?.id;
+  const { pathname, searchStr } = useLocation();
+  const isAllowed = mayTrack(pathname, searchStr);
 
   useEffect(() => {
-    if (!API_KEY) return;
-    loadOperon().then(
+    if (!API_KEY || !isAllowed) return;
+
+    let hasLeft = false;
+    let stop: (() => void) | undefined;
+    // The SDK reads `window` as it loads, so it cannot be a normal import.
+    import("@operon-studio/sdk").then(
       (sdk) => {
+        if (hasLeft) return;
+        sdk.init({
+          uniqueId: "data-operon-id",
+          apiKey: API_KEY,
+          project: OPERON_PROJECT,
+          path: "/operon",
+          editorOrigin: CONSOLE_URLS.analytics,
+        });
         // The id only. A name or an email says who somebody is.
         if (userId) sdk.setContext({ userId });
+        stop = sdk.stop;
       },
       () => {
         // The console works without it.
       },
     );
-  }, [userId]);
+
+    return () => {
+      hasLeft = true;
+      stop?.();
+    };
+  }, [isAllowed, userId]);
 
   return null;
 };

@@ -12,3 +12,16 @@ export const mayTrack = (pathname: string, search: string) =>
 const hasOptedOut = () =>
   typeof document !== "undefined" &&
   document.cookie.split("; ").includes("operon-opt-out=1");
+
+/**
+ * Said to the SDK as well, which hears of a new address before the console has
+ * stopped it. The keys page shows a new key once, so it is left out too.
+ */
+export const UNCOUNTED_PAGES = [
+  "/settings/**",
+  "/projects/*/settings/**",
+  "/api-keys/**",
+];
+
+/** A project's and a collection's id are sent as ":id". */
+export const MASKED_PATHS = ["/projects/*/**", "/rule-engine/*/**"];

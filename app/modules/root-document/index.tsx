@@ -20,7 +20,7 @@ const API_KEY = import.meta.env.VITE_OPERON_KEY;
 /**
  * Counts what people do in this console, with our own product. Which elements
  * are counted, and what they are called, is set in Operon. An element takes
- * part by carrying `data-operon-id`.
+ * part by carrying `data-operon-id`. Page views stay off: `pageViews` is not set.
  */
 const AnalyticsSdk = () => {
   const { user } = useAuth();
@@ -33,7 +33,7 @@ const AnalyticsSdk = () => {
 
     let hasLeft = false;
     let stop: (() => void) | undefined;
-    // The SDK reads `window` as it loads, so it cannot be a normal import.
+    // Loaded here, so that pages without it do not download it.
     import("@operon-studio/sdk").then(
       (sdk) => {
         if (hasLeft) return;

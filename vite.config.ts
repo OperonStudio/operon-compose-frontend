@@ -96,6 +96,13 @@ const config = defineConfig(({ mode }) => {
     "OPERON_COMPOSE_BACKEND_URL",
   );
 
+  const analyticsBackend = backendOrigin(
+    env,
+    origins.analytics,
+    "VITE_OPERON_ANALYTICS_BACKEND_URL",
+    "OPERON_ANALYTICS_BACKEND_URL",
+  );
+
   return {
     define: {
       // A build-time constant, so a change needs a redeploy, not a restart.
@@ -124,6 +131,19 @@ const config = defineConfig(({ mode }) => {
           },
           "/api/**": {
             proxy: `${composeBackend}/api/**`,
+          },
+          // The SDK talks to Operon through our own address. No cookies go along.
+          "/operon/api/sdk/**": {
+            proxy: {
+              to: `${analyticsBackend}/api/sdk/**`,
+              filterHeaders: ["cookie"],
+            },
+          },
+          "/operon/api/content/**": {
+            proxy: {
+              to: `${composeBackend}/api/content/**`,
+              filterHeaders: ["cookie"],
+            },
           },
         },
       }),

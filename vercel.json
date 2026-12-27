@@ -1,4 +1,33 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    {
+      "src": "/operon/api/sdk/(.*)",
+      "dest": "https://analytics.operonstudio.tech/api/sdk/$1",
+      "transforms": [
+        {
+          "type": "request.headers",
+          "op": "delete",
+          "target": {
+            "key": "cookie"
+          }
+        }
+      ]
+    },
+    {
+      "src": "/operon/api/content/(.*)",
+      "dest": "https://operon-compose-backend.onrender.com/api/content/$1",
+      "transforms": [
+        {
+          "type": "request.headers",
+          "op": "delete",
+          "target": {
+            "key": "cookie"
+          }
+        }
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/platform/api/:path*",

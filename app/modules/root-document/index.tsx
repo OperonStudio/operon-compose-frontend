@@ -10,7 +10,7 @@ import { HeadContent, Scripts, useLocation } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { useEffect } from "react";
 import { CONSOLE_URLS, HOMEPAGE_URL } from "#/common/consoles";
-import { mayTrack } from "#/common/may-track";
+import { MASKED_PATHS, mayTrack, UNCOUNTED_PAGES } from "#/common/may-track";
 import { OPERON_PROJECT } from "#/common/operon";
 import { OnboardingGate } from "#/modules/onboarding";
 import TanStackQueryDevtools from "@/integrations/tanstack-query/devtools";
@@ -21,7 +21,7 @@ const API_KEY = import.meta.env.VITE_OPERON_KEY;
  * Counts what people do in this console, with our own product. Which elements
  * are counted, and what they are called, is set in Operon. An element takes
  * part by carrying `data-operon-id`. Nothing says who the person is: our
- * privacy page promises that. Page views stay off: `pageViews` is not set.
+ * privacy page promises that. Page views are on, with ids hidden.
  */
 const AnalyticsSdk = () => {
   const { pathname, searchStr } = useLocation();
@@ -42,6 +42,8 @@ const AnalyticsSdk = () => {
           project: OPERON_PROJECT,
           path: "/operon",
           editorOrigin: CONSOLE_URLS.analytics,
+          pageViews: { exclude: UNCOUNTED_PAGES },
+          mask: MASKED_PATHS,
         });
         stop = sdk.stop;
       },

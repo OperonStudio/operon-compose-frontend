@@ -1,4 +1,4 @@
-import { AuthProvider, RequireAuth, useAuth } from "@operonstudio/auth";
+import { AuthProvider, RequireAuth } from "@operonstudio/auth";
 import {
   ErrorState,
   LoadingScreen,
@@ -20,11 +20,10 @@ const API_KEY = import.meta.env.VITE_OPERON_KEY;
 /**
  * Counts what people do in this console, with our own product. Which elements
  * are counted, and what they are called, is set in Operon. An element takes
- * part by carrying `data-operon-id`. Page views stay off: `pageViews` is not set.
+ * part by carrying `data-operon-id`. Nothing says who the person is: our
+ * privacy page promises that. Page views stay off: `pageViews` is not set.
  */
 const AnalyticsSdk = () => {
-  const { user } = useAuth();
-  const userId = user?.id;
   const { pathname, searchStr } = useLocation();
   const isAllowed = mayTrack(pathname, searchStr);
 
@@ -44,8 +43,6 @@ const AnalyticsSdk = () => {
           path: "/operon",
           editorOrigin: CONSOLE_URLS.analytics,
         });
-        // The id only. A name or an email says who somebody is.
-        if (userId) sdk.setContext({ userId });
         stop = sdk.stop;
       },
       () => {
@@ -57,7 +54,7 @@ const AnalyticsSdk = () => {
       hasLeft = true;
       stop?.();
     };
-  }, [isAllowed, userId]);
+  }, [isAllowed]);
 
   return null;
 };

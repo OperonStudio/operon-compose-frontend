@@ -1,7 +1,6 @@
 /**
- * Whether the SDK may run at this address. Never on settings, of the workspace
- * or of a project. The link in an invitation email is `/settings?token=…`,
- * which `/` passes on.
+ * Whether the SDK may run at this address. Never on settings. The link in an
+ * older invitation email is `/settings?token=…`, which goes on to Studio.
  */
 export const mayTrack = (pathname: string, search: string) =>
   !pathname.split("/").includes("settings") &&
@@ -15,13 +14,9 @@ const hasOptedOut = () =>
 
 /**
  * Said to the SDK as well, which hears of a new address before the console has
- * stopped it. The keys page shows a new key once, so it is left out too.
+ * stopped it.
  */
-export const UNCOUNTED_PAGES = [
-  "/settings/**",
-  "/projects/*/settings/**",
-  "/api-keys/**",
-];
+export const UNCOUNTED_PAGES = ["/settings/**", "/projects/*/settings/**"];
 
 /** A project's and a collection's id are sent as ":id". */
 export const MASKED_PATHS = ["/projects/*/**", "/rule-engine/*/**"];

@@ -1,5 +1,9 @@
 import { createClient } from "@operonstudio/request";
-import { withAuth, withLogger } from "@operonstudio/request/middleware";
+import {
+  withAuth,
+  withLogger,
+  withRetry,
+} from "@operonstudio/request/middleware";
 
 export const operonApiClient = createClient({
   baseURL: "",
@@ -21,6 +25,9 @@ operonApiClient.use(async (ctx, next) => {
   }
   return await next(ctx);
 });
+
+// First, so that each attempt goes through what follows.
+operonApiClient.use(withRetry());
 
 operonApiClient.use(
   withAuth({

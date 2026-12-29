@@ -1,8 +1,8 @@
 import { CopyBlock } from "@operonstudio/ui";
-import { Link } from "@tanstack/react-router";
 import {
   DELIVERY_BASE_URL,
   deliveryAddress,
+  HOMEPAGE_URL,
   SDK_CONTENT_URL,
   SDK_PACKAGE,
 } from "#/common/consoles";
@@ -62,11 +62,11 @@ const content = await response.json();`;
     <div {...classes.promoteStyle}>
       <p {...classes.quietStyle}>
         Replace YOUR_KEY with a key for {environment} from{" "}
-        <Link to="/api-keys" {...classes.linkStyle}>
+        <a href={`${HOMEPAGE_URL}/studio/keys`} {...classes.linkStyle}>
           API keys
-        </Link>
-        . The key decides which environment answers, and it is safe to ship in
-        your site.
+        </a>{" "}
+        in Studio. The key decides which environment answers, and it is safe to
+        ship in your site.
       </p>
       <CopyBlock value={`npm install ${SDK_PACKAGE}`} label="Install" />
       <CopyBlock value={sdkCode} label="Code for your site" />

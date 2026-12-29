@@ -8,7 +8,7 @@ import {
   StatTile,
 } from "@operonstudio/ui";
 import { useNavigate } from "@tanstack/react-router";
-import { DELIVERY_BASE_URL } from "#/common/consoles";
+import { DELIVERY_BASE_URL, HOMEPAGE_URL } from "#/common/consoles";
 import { Page } from "#/components/page";
 import { useDashboard } from "./hooks";
 import * as classes from "./style";
@@ -54,7 +54,9 @@ export const DashboardPage = () => {
                 label="API keys"
                 value={usage.apiKeys.toLocaleString()}
                 footer="In all environments"
-                onClick={() => navigate({ to: "/api-keys" })}
+                onClick={() =>
+                  window.location.assign(`${HOMEPAGE_URL}/studio/keys`)
+                }
               />
             </div>
 

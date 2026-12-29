@@ -3,8 +3,7 @@ import { OPERON_PROJECT } from "#/common/operon";
 /**
  * The platform prefix.
  *
- * Workspaces, environments, projects, members, invitations and API keys are not
- * Compose's records. They belong to every Operon product and are served by
+ * Workspaces, environments, projects and members are not Compose's records. They belong to every Operon product and are served by
  * operon-homepage-backend, which the dev server proxies under this prefix so
  * the browser still talks to one origin and the session cookie still applies.
  *
@@ -17,25 +16,15 @@ export const ComposeEndpoints = {
   CONTENT: (collectionId: string) =>
     `/api/content/${OPERON_PROJECT}/${collectionId}`,
 
-  WORKSPACES: (workspaceId?: string) =>
-    workspaceId
-      ? `${PLATFORM}/workspaces/${workspaceId}`
-      : `${PLATFORM}/workspaces`,
+  WORKSPACES: () => `${PLATFORM}/workspaces`,
 
-  ENVIRONMENTS: (workspaceId: string, environmentId?: string) =>
-    environmentId
-      ? `${PLATFORM}/workspaces/${workspaceId}/environments/${environmentId}`
-      : `${PLATFORM}/workspaces/${workspaceId}/environments`,
+  ENVIRONMENTS: (workspaceId: string) =>
+    `${PLATFORM}/workspaces/${workspaceId}/environments`,
 
   CONTEXTS: (workspaceId: string, contextId?: string) =>
     contextId
       ? `/api/workspaces/${workspaceId}/contexts/${contextId}`
       : `/api/workspaces/${workspaceId}/contexts`,
-
-  API_KEYS: (workspaceId: string, projectId?: string) =>
-    projectId
-      ? `${PLATFORM}/workspaces/${workspaceId}/api-keys/${projectId}`
-      : `${PLATFORM}/workspaces/${workspaceId}/api-keys`,
 
   USAGE: (workspaceId: string) => `/api/workspaces/${workspaceId}/usage`,
 
@@ -44,16 +33,6 @@ export const ComposeEndpoints = {
 
   WORKSPACE_MEMBERS: (workspaceId: string) =>
     `${PLATFORM}/workspaces/${workspaceId}/members`,
-
-  INVITATIONS: (workspaceId: string, invitationId?: string) =>
-    invitationId
-      ? `${PLATFORM}/workspaces/${workspaceId}/invitations/${invitationId}`
-      : `${PLATFORM}/workspaces/${workspaceId}/invitations`,
-
-  INVITATION_INFO: (token: string) =>
-    `${PLATFORM}/invitations/info?token=${encodeURIComponent(token)}`,
-
-  INVITATION_ACCEPT: () => `${PLATFORM}/invitations/accept`,
 
   // A project belongs to a workspace and spans its environments, so the
   // environment is no longer in this path. The parameter is kept so existing

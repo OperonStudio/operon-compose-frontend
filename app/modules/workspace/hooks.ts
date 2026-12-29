@@ -12,8 +12,11 @@ import {
   createEnvironmentOptions,
   getEnvironmentsOptions,
 } from "#/modules/environments/api";
-import { getWorkspaceMembersOptions } from "#/modules/settings/team/api";
-import { createWorkspaceOptions, getWorkspacesOptions } from "./api";
+import {
+  createWorkspaceOptions,
+  getWorkspaceMembersOptions,
+  getWorkspacesOptions,
+} from "./api";
 
 const RANK = { viewer: 1, editor: 2, owner: 3 } as const;
 export type Role = keyof typeof RANK;

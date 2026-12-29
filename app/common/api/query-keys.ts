@@ -17,17 +17,8 @@ import { getActiveScope } from "#/common/active-scope";
 export const queryKeys = {
   workspaces: () => ["workspaces"] as const,
 
-  workspace: (workspaceId: string) => ["workspaces", workspaceId] as const,
-
   members: (workspaceId: string) =>
     ["workspaces", workspaceId, "members"] as const,
-
-  invitations: (workspaceId: string) =>
-    ["workspaces", workspaceId, "invitations"] as const,
-
-  /** Keyed by token alone — an invitation is looked up before its workspace is known. */
-  invitationInfo: (token: string | null | undefined) =>
-    ["invitation-info", token ?? ""] as const,
 
   environments: (workspaceId: string) =>
     ["workspaces", workspaceId, "environments"] as const,
@@ -39,15 +30,6 @@ export const queryKeys = {
 
   usageDaily: (workspaceId: string, days: number) =>
     ["workspaces", workspaceId, "usage", "daily", days] as const,
-
-  apiKeys: (workspaceId: string, environmentId: string) =>
-    [
-      "workspaces",
-      workspaceId,
-      "environments",
-      environmentId,
-      "api-keys",
-    ] as const,
 
   projects: (workspaceId: string, environmentId: string) =>
     [

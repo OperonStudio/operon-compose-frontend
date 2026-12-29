@@ -6,7 +6,3 @@ export interface Environment {
 export interface CreateEnvironmentReq {
   name: string;
 }
-
-export interface UpdateEnvironmentReq {
-  name?: string;
-}

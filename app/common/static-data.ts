@@ -58,44 +58,6 @@ export const ProjectsPage: PageContent = {
   },
 };
 
-export const EnvironmentsPage: PageContent = {
-  page: {
-    title: "Environments",
-    subtitle: "Manage deployment environments",
-    actions: [
-      {
-        id: "create_env",
-        label: "Create Environment",
-        icon: "Plus",
-        variant: "primary",
-      },
-    ],
-  },
-  content: {
-    emptyState: {
-      icon: "Layers",
-      title: "No environments yet",
-      description:
-        "Environments represent deployment targets like <strong>development</strong>, <strong>staging</strong>, or <strong>production</strong>. You must create at least one environment before you can generate API keys for your projects.",
-      actionLabel: "Create First Environment",
-    },
-  },
-};
-
-export const ApiKeysPage: PageContent = {
-  page: {
-    title: "API Keys",
-    subtitle: "Manage API keys for your projects and environments",
-  },
-  content: {
-    emptyState: {
-      icon: "Key",
-      title: "No API keys found",
-      description: "Generate API keys to authenticate your applications.",
-    },
-  },
-};
-
 export const ContextModulePage: PageContent = {
   page: {
     title: "Context Variables",
@@ -146,13 +108,4 @@ export const FlowPage: PageContent = {
         "Select a project and collection from the dropdowns above to visualize its routing flow.",
     },
   },
-};
-
-export const SettingsStaticPage: PageContent = {
-  page: {
-    title: "Settings",
-    subtitle: "Manage workspace team members and configuration",
-    icon: "Settings",
-  },
-  content: {},
 };

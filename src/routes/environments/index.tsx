@@ -1,6 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { EnvironmentsPage } from "#/modules/environments";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { HOMEPAGE_URL } from "#/common/consoles";
 
+/** Moved to Studio. Old links and bookmarks still arrive here. */
 export const Route = createFileRoute("/environments/")({
-  component: EnvironmentsPage,
+  beforeLoad: () => {
+    throw redirect({ href: `${HOMEPAGE_URL}/studio/environments` });
+  },
 });

@@ -1,14 +1,11 @@
 import { queryOptions } from "@tanstack/react-query";
 import {
-  ApiKeysPage,
   ContextModulePage,
   DashboardPage,
-  EnvironmentsPage,
   FlowPage,
   ProjectDetailsPage,
   ProjectsPage,
   RuleEnginePage,
-  SettingsStaticPage,
 } from "#/common/static-data";
 import { operonApiClient } from "#/libs/apiClient";
 import { ComposeEndpoints } from "./endpoints";
@@ -26,12 +23,9 @@ const STATIC_PAGE_FALLBACKS: Record<string, PageContent> = {
   dashboard: DashboardPage as PageContent,
   projects: ProjectsPage,
   "project-details": ProjectDetailsPage,
-  environments: EnvironmentsPage,
-  "api-keys": ApiKeysPage,
   context: ContextModulePage,
   "rule-engine": RuleEnginePage,
   flow: FlowPage,
-  settings: SettingsStaticPage,
 };
 
 const genericPageFallback: PageContent = {
